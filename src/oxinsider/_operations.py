@@ -38,6 +38,7 @@ from .types import (
     GetCoverageResponse,
     GetEventReplaySinceResponse,
     GetFairPriceResponse,
+    GetFeeQuoteResponse,
     GetGameHoldersResponse,
     GetGameResponse,
     GetGameSharpMoneyResponse,
@@ -140,6 +141,7 @@ OPERATIONS: dict[str, Operation] = {
     "getPositionTimelineById": Operation("GET", "/api/v1/traders/{trader}/position-timeline", streaming=False, redirect=False),
     "listProps": Operation("GET", "/api/v1/props", streaming=False, redirect=False),
     "getFairPrice": Operation("GET", "/api/v1/fair-price", streaming=False, redirect=False),
+    "getFeeQuote": Operation("GET", "/api/v1/fees/quote", streaming=False, redirect=False),
     "listPositions": Operation("GET", "/api/v1/positions", streaming=False, redirect=False),
     "listLargePositions": Operation("GET", "/api/v1/large-positions", streaming=False, redirect=False),
     "listLargeTrades": Operation("GET", "/api/v1/large-trades", streaming=False, redirect=False),
@@ -945,6 +947,40 @@ class OperationsMixin:
         result: GetFairPriceResponse | NotModifiedResponse = self._call("getFairPrice", path_params={}, query={"condition_id": condition_id, "outcome": outcome, "event_slug": event_slug, "market_type": market_type, "outcome_label": outcome_label, "line": line, "max_spread_c": max_spread_c, "min_book_usd_within_2c": min_book_usd_within_2c}, if_none_match=if_none_match)
         return result
 
+    def get_fee_quote(
+        self,
+        *,
+        condition_id: str | None = None,
+        outcome: Literal[0, 1] | None = None,
+        side: Literal["buy", "sell"] | None = None,
+        role: Literal["taker", "maker"] | None = None,
+        shares: float | None = None,
+        notional_usd: float | None = None,
+        price: float | None = None,
+        wallet: str | None = None,
+    ) -> GetFeeQuoteResponse:
+        """Get one order's Polymarket fee and rebate.
+
+        ``GET /api/v1/fees/quote`` (operationId ``getFeeQuote``).
+
+        What one Polymarket order on a sports or esports game outcome costs in fees, before and
+        after the wallet's rebate tier. The market, its live book and its fee curve are the same
+        reads as GET /api/v1/fair-price, and fee_per_share is the same formula: rate x (p x (1 -
+        p))^exponent per share at price p ...
+
+        Query parameters:
+            condition_id: Required. The market's condition id, raw or the mkt_-prefixed market.id V1 responses emit, as markets[].condition_id on GET /api/v1/games/{event_slug}/markets. The ...
+            outcome: Required. The outcome index to trade, 0 or 1, as outcomes[].index on GET /api/v1/games/{event_slug}/markets.
+            side: buy (the default) or sell the outcome's shares.
+            role: taker (the default): the order fills against the book and pays the fee. maker: the order rests on the book, pays no fee, and earns the wallet's maker rebate on ...
+            shares: The order's size in shares. Pass shares or notional_usd, exactly one.
+            notional_usd: The order's size in USD before the fee; shares is notional_usd / price. Pass shares or notional_usd, exactly one.
+            price: The fill price, 0.001 to 0.999. Omitted, the quote uses the live book: the best ask for a taker buy or a maker sell, the best bid for a taker sell or a maker ...
+            wallet: The wallet you trade from, usually your Polymarket proxy wallet, to read its taker and maker rebate tiers from Polymarket and price the rebate. 0xinsider does ...
+        """
+        result: GetFeeQuoteResponse = self._call("getFeeQuote", path_params={}, query={"condition_id": condition_id, "outcome": outcome, "side": side, "role": role, "shares": shares, "notional_usd": notional_usd, "price": price, "wallet": wallet})
+        return result
+
     @overload
     def list_positions(
         self,
@@ -1609,6 +1645,7 @@ class OperationsMixin:
         sort: Literal["rank", "grade", "volume", "predictions", "pnl", "win_rate", "edge"] | None = None,
         dir: Literal["asc", "desc"] | None = None,
         activity: Literal["all", "active", "inactive"] | None = None,
+        window: Literal["1d", "7d", "30d"] | None = None,
         if_none_match: None = None,
     ) -> ListLeaderboardResponse: ...
 
@@ -1623,6 +1660,7 @@ class OperationsMixin:
         sort: Literal["rank", "grade", "volume", "predictions", "pnl", "win_rate", "edge"] | None = None,
         dir: Literal["asc", "desc"] | None = None,
         activity: Literal["all", "active", "inactive"] | None = None,
+        window: Literal["1d", "7d", "30d"] | None = None,
         if_none_match: str | None,
     ) -> ListLeaderboardResponse | NotModifiedResponse: ...
 
@@ -1636,6 +1674,7 @@ class OperationsMixin:
         sort: Literal["rank", "grade", "volume", "predictions", "pnl", "win_rate", "edge"] | None = None,
         dir: Literal["asc", "desc"] | None = None,
         activity: Literal["all", "active", "inactive"] | None = None,
+        window: Literal["1d", "7d", "30d"] | None = None,
         if_none_match: str | None = None,
     ) -> ListLeaderboardResponse | NotModifiedResponse:
         """Get trader leaderboard.
@@ -1658,8 +1697,9 @@ class OperationsMixin:
             sort: Order of the list, the sort columns of the site's leaderboard (/skill-leaderboard). rank (default) is the board's own order, the rank the site and the trader ...
             dir: Direction of sort. Omitted, each sort reads in its natural direction: rank 1 first for rank (asc), largest first for every other sort (desc). The opposite ...
             activity: Limit the list to wallets by recent trading, the site leaderboard's split. active: the wallet's last trade, as its current grade recorded it and aged to today, ...
+            window: With sort=volume only: order by sports and esports USD volume over the last 1, 7 or 30 UTC days, today's trading so far included, on the same basis as the ...
         """
-        result: ListLeaderboardResponse | NotModifiedResponse = self._call("listLeaderboard", path_params={}, query={"limit": limit, "cursor": cursor, "category": category, "strategy": strategy, "sort": sort, "dir": dir, "activity": activity}, if_none_match=if_none_match)
+        result: ListLeaderboardResponse | NotModifiedResponse = self._call("listLeaderboard", path_params={}, query={"limit": limit, "cursor": cursor, "category": category, "strategy": strategy, "sort": sort, "dir": dir, "activity": activity, "window": window}, if_none_match=if_none_match)
         return result
 
     @overload
@@ -1697,7 +1737,7 @@ class OperationsMixin:
         Returns entitled published picks for the current product day, or for the past product
         day named by `date`. Pro includes five selections in total: the designated free
         selection and the first four non-free selections in publication order. Max opens every
-        available selection, up to twenty-five. A day ...
+        available selection, up to twenty-five. New ...
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
@@ -2261,10 +2301,10 @@ class OperationsMixin:
 
         ``GET /api/v1/markets/smart-money-flows`` (operationId ``listSmartMoneyFlows``).
 
-        Ranks sports and esports markets (#27306) by absolute net S/A/B-grade whale flow over a
-        requested timeframe. Use this discovery endpoint to answer where sharp money is flowing
-        before drilling into a specific market with /api/v1/market/{condition_id}/flow.
-        Pagination is anchored by an opaque cursor ...
+        Ranks sports and esports markets (#27306) by absolute net S and A grade large-trade flow
+        over a requested timeframe (#36564, #36883), excluding $0.00 ties and stripping equal
+        three-leg 1X2 complete-set NO buys. Use this discovery endpoint to answer where sharp
+        money is flowing before drilling into ...
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
@@ -2275,7 +2315,7 @@ class OperationsMixin:
             cursor: Opaque cursor from previous response's next_cursor. Encodes the first-page as_of timestamp, normalized effective filters, ranking and aggregate collection ...
             category: Filter by market category (case-insensitive). A canonical bucket name (e.g. Basketball) matches every provider member that folds into it (NBA, WNBA, NCAAB); a ...
             platform: Filter by source platform. all is a request-side no-op.
-            min_grade: Minimum latest trader grade included in the flow. Default B means S/A/B only; unranked traders are excluded.
+            min_grade: Minimum latest trader grade included in the flow. Default A means S and A only (#36564, #36883); pass B for S/A/B; unranked traders are excluded.
             direction: Optional post-aggregate flow direction filter.
             condition_id: Only this market's flow: an exact raw provider condition_id. Cannot be combined with event_slug (400). An unknown market returns an empty list.
             event_slug: Only the markets of one game: every market of the game behind this event slug, the moneyline, spreads, totals and props, as GET ...
@@ -2335,8 +2375,8 @@ class OperationsMixin:
 
         Canonical path for ranked sharp-money flows; /api/v1/markets/smart-money-flows remains
         live as a deprecated byte-identical alias of it. Ranks sports and esports markets
-        (#27306) by absolute net S/A/B-grade whale flow over a requested timeframe. Use this
-        discovery endpoint to answer where sharp ...
+        (#27306) by absolute net S and A grade large-trade flow over a requested timeframe
+        (#36564, #36883), excluding $0.00 ties and ...
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
@@ -2347,7 +2387,7 @@ class OperationsMixin:
             cursor: Opaque cursor from previous response's next_cursor. Encodes the first-page as_of timestamp, normalized effective filters, ranking and aggregate collection ...
             category: Filter by market category (case-insensitive). A canonical bucket name (e.g. Basketball) matches every provider member that folds into it (NBA, WNBA, NCAAB); a ...
             platform: Filter by source platform. all is a request-side no-op.
-            min_grade: Minimum latest trader grade included in the flow. Default B means S/A/B only; unranked traders are excluded.
+            min_grade: Minimum latest trader grade included in the flow. Default A means S and A only (#36564, #36883); pass B for S/A/B; unranked traders are excluded.
             direction: Optional post-aggregate flow direction filter.
             condition_id: Only this market's flow: an exact raw provider condition_id. Cannot be combined with event_slug (400). An unknown market returns an empty list.
             event_slug: Only the markets of one game: every market of the game behind this event slug, the moneyline, spreads, totals and props, as GET ...
@@ -2426,17 +2466,17 @@ class OperationsMixin:
 
         ``GET /api/v1/market/{condition_id}/holders`` (operationId ``getMarketHolders``).
 
-        The graded holder roster of one market, the roster a Pick of the Day draws its holder
-        list from, for any Polymarket market: every S/A/B wallet with open shares on either
-        outcome, from a complete provider holder scan, each with its net shares, their value
-        (Polymarket's own currentValue for the leg, ...
+        The graded holder roster of one market, for any Polymarket market: every S/A/B wallet
+        with open shares on either outcome, from a complete provider holder scan, each with its
+        net shares, their value (Polymarket's own currentValue for the leg, scaled to the net
+        shares for a wallet holding both ...
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
 
         Query parameters:
             outcome: Keep holders netting one side. `all` (default) lists both.
-            min_grade: Narrow within the graded cohort: `S` keeps S, `A` keeps S and A, `B` (default) keeps S, A and B. `C`, `D` and `F` are rejected with 400: the route lists the ...
+            min_grade: Narrow within the graded cohort: `S` keeps S, `A` (default) keeps S and A, the graded money, `B` keeps S, A and B. The default was `B` until #36945 (November ...
             limit: Maximum holders per page. Out-of-range values are clamped to 1..100.
             cursor: Opaque pagination cursor from the previous response's next_cursor. New cursors carry an absolute next offset bound to normalized condition_id, outcome and ...
             as_of: kickoff: the roster as it stood at the game's kickoff, for a sports or esports game moneyline (#34064). Omit it for the current roster; any other value is 400 ...
@@ -2517,9 +2557,9 @@ class OperationsMixin:
         ``GET /api/v1/market/{condition_id}/flow`` (operationId ``getMarketFlow``).
 
         Canonical since #16312; GET /api/v1/market/{condition_id}/intel is its deprecated alias
-        and serves the same body under object market_intel. One market's flow and top positions:
-        the signed flow of every tracked large trade in the window (net_flow_usd and its YES or
-        NO direction), the large-trade ...
+        and serves the same body under object market_intel. One market's S and A graded flow and
+        top positions (#36883): the signed flow of S and A large trades in the window
+        (net_flow_usd and its YES, NO or NEUTRAL ...
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
@@ -2651,9 +2691,9 @@ class OperationsMixin:
         ``GET /api/v1/market/{condition_id}/snapshot`` (operationId ``getMarketSnapshot``).
 
         Provider-first market card snapshot with canonical identity, outcome labels, cached top-
-        of-book when available, liquidity, live sports context, and explicit
-        freshness/unavailable states. The first read of an open market no reader holds answers
-        top_of_book reason cache_miss and starts its live book: ...
+        of-book when available, liquidity, live sports context, Polymarket's clarifications of
+        how the market settles (quoted unedited, from a mirror of Gamma GET /market-
+        clarifications refreshed every minute), and ...
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
@@ -3300,7 +3340,7 @@ class OperationsMixin:
         protocol_version: Literal["v1", "v2"] | None = None,
         limit: int | None = None,
         cursor: str | None = None,
-        expand: list[Literal["sharp_money", "quotes", "trading_terms"]] | None = None,
+        expand: list[Literal["sharp_money", "quotes", "trading_terms", "description"]] | None = None,
         if_none_match: None = None,
     ) -> ListGameMarketsResponse: ...
 
@@ -3314,7 +3354,7 @@ class OperationsMixin:
         protocol_version: Literal["v1", "v2"] | None = None,
         limit: int | None = None,
         cursor: str | None = None,
-        expand: list[Literal["sharp_money", "quotes", "trading_terms"]] | None = None,
+        expand: list[Literal["sharp_money", "quotes", "trading_terms", "description"]] | None = None,
         if_none_match: str | None,
     ) -> ListGameMarketsResponse | NotModifiedResponse: ...
 
@@ -3327,7 +3367,7 @@ class OperationsMixin:
         protocol_version: Literal["v1", "v2"] | None = None,
         limit: int | None = None,
         cursor: str | None = None,
-        expand: list[Literal["sharp_money", "quotes", "trading_terms"]] | None = None,
+        expand: list[Literal["sharp_money", "quotes", "trading_terms", "description"]] | None = None,
         if_none_match: str | None = None,
     ) -> ListGameMarketsResponse | NotModifiedResponse:
         """List a game's markets.
@@ -3348,7 +3388,7 @@ class OperationsMixin:
             protocol_version: v1 keeps the markets that trade on Polymarket's CTF exchanges, v2 the ones on Protocol V2 (ExchangeV3), each row's protocol_version. Omitted keeps both. Any ...
             limit: Page size. Out-of-range values are clamped to 1..100.
             cursor: Opaque gmk_v1_ cursor from next_cursor, sent with the same filters. It pins the page position (sports_market_type, line, condition_id), not a snapshot. A ...
-            expand: sharp_money adds each row's sharp_money: the game page's per-line split, side USD and S, A and B wallet counts per outcome. One read for the event whatever the ...
+            expand: sharp_money adds each row's sharp_money: the game page's per-line split, side USD from S and A grade wallets and S, A and B wallet counts per outcome. One read ...
         """
         result: ListGameMarketsResponse | NotModifiedResponse = self._call("listGameMarkets", path_params={"event_slug": event_slug}, query={"sports_market_type": sports_market_type, "status": status, "protocol_version": protocol_version, "limit": limit, "cursor": cursor, "expand": expand}, if_none_match=if_none_match)
         return result
@@ -3379,10 +3419,10 @@ class OperationsMixin:
 
         ``GET /api/v1/games/{event_slug}/sharp-money`` (operationId ``getGameSharpMoney``).
 
-        Where the graded money sits on a whole game, in one read: the S, A and B grade wallets'
-        USD on each outcome (home, away and, for a 1X2 game, draw) summed across the game's
-        markets, each outcome's integer share, the leader and wallet counts by grade, with the
-        backend's verdict on the split. It is ...
+        Where the graded money sits on a whole game, in one read: the S and A grade wallets' USD
+        on each outcome (home, away and, for a 1X2 game, draw) summed across the game's markets,
+        each outcome's integer share, the leader and wallet counts by grade, with the backend's
+        verdict on the split. wallets.b ...
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
@@ -3446,9 +3486,9 @@ class OperationsMixin:
         ``GET /api/v1/games/{event_slug}/holders`` (operationId ``getGameHolders``).
 
         The S, A and B graded holders of up to 25 markets of one game in one call. Each item is
-        GET /api/v1/market/{condition_id}/holders for one market, unfiltered and cut to limit,
-        with the same market, scan and totals beside it. Pass condition_ids from GET
-        /api/v1/games/{event_slug}/markets; a market ...
+        GET /api/v1/market/{condition_id}/holders for one market with min_grade=B, S, A and B,
+        cut to limit, with the same market, scan and totals beside it; the totals count S and A
+        wallets, the graded money (#36945). ...
 
         Query parameters:
             condition_ids: Required. 1 to 25 condition_id values of this game's markets, comma-separated. The key may also repeat (condition_ids=a&condition_ids=b). A raw provider condition_id or ...
@@ -3987,10 +4027,10 @@ class OperationsMixin:
 
         ``GET /api/v1/reports/resolutions`` (operationId ``getResolutionReport``).
 
-        One UTC day's resolved markets: how often the side the profitable (S, A and B grade)
-        wallets held won, beside how often every qualifying wallet's side won, one vote each.
-        `markets` lists each market they held a position in, with the consensus side, its
-        confidence, and the full roster of wallets, ...
+        One UTC day's resolved markets: how often the side the profitable wallets bought won,
+        beside how often every qualifying wallet's side won, one vote each. `scored_grades`
+        names their grades: S and A from 2026-11-24, S, A and B before; an earlier day keeps the
+        wallets it was published with. From ...
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
@@ -4147,9 +4187,9 @@ class OperationsMixin:
         ``GET /api/v1/me`` (operationId ``getAccountIdentity``).
 
         Returns caller-owned account and credential IDs, credential validity, paid-data
-        entitlement and approved scopes. Null scopes mean full legacy developer-key access.
-        Valid credentials can use this control-plane diagnostic path after paid access lapses;
-        data routes still require active paid access. ...
+        entitlement, the plan (pro or max, null while paid access is lapsed) and approved
+        scopes. Read GET /api/v1/usage for the plan's per-minute rate limit and monthly quota
+        (#37127). Null scopes mean full legacy ...
         """
         result: AccountIdentity = self._call("getAccountIdentity", path_params={}, query={})
         return result
@@ -4577,8 +4617,8 @@ class OperationsMixin:
 
         Max-only canonical Edge Hunter API with board, signals and observations views. An active
         Pro credential receives 403 forbidden with reason max_plan_required. Default board
-        admission and ordering remain compatible: B grade floor, 30-row cap, 48-hour kickoff
-        horizon, full Max projection and both ...
+        admission and ordering remain compatible: A grade floor (B aliases A), 30-row cap,
+        48-hour kickoff horizon, full Max projection ...
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
@@ -4589,7 +4629,7 @@ class OperationsMixin:
             cohort: Required for view=observations; wider_holder, in_play or emerging_pile. Rejected for board and signals. wider_holder covers pregame markets that view=signals ...
             admission: Opt-in admission rule for view=observations with cohort=wider_holder; rejected for every other view and cohort. most_held_48h returns the most-held selection ...
             place_exits_since: view=observations with cohort=wider_holder and an admission only; rejected otherwise. An RFC 3339 time within the last 48 hours: the response adds place_exits, ...
-            min_grade: Board and signals: S, A or B, default B. Requires a piled-side holder at the selected grade floor or better, without removing other holders. Rejected for ...
+            min_grade: Board and signals: S or A (default A; B is accepted as a legacy alias for A and normalized to A in board.min_grade, cursors and ETags). Requires a piled-side ...
             limit: Board row cap defaults to 30 and clamps integer values to 1..30; total counts selected admitted rows before the cap. Signals and observations page size ...
             cursor: Opaque canonical Edge Hunter cursor from next_cursor. Bound to view, every normalized selection axis, grade/horizon where applicable, source snapshot and ...
             horizon_hours: Kickoff window for board (default 48) or signals (default 12). Integer values clamp to 1..48. Rejected for observations, whose pre-game universe is fixed at 48 ...
@@ -5305,6 +5345,40 @@ class ResponseOperationsMixin:
         result: ApiResponse[GetFairPriceResponse] | ApiResponse[NotModifiedResponse] = self._call("getFairPrice", path_params={}, query={"condition_id": condition_id, "outcome": outcome, "event_slug": event_slug, "market_type": market_type, "outcome_label": outcome_label, "line": line, "max_spread_c": max_spread_c, "min_book_usd_within_2c": min_book_usd_within_2c}, if_none_match=if_none_match)
         return result
 
+    def get_fee_quote(
+        self,
+        *,
+        condition_id: str | None = None,
+        outcome: Literal[0, 1] | None = None,
+        side: Literal["buy", "sell"] | None = None,
+        role: Literal["taker", "maker"] | None = None,
+        shares: float | None = None,
+        notional_usd: float | None = None,
+        price: float | None = None,
+        wallet: str | None = None,
+    ) -> ApiResponse[GetFeeQuoteResponse]:
+        """Get one order's Polymarket fee and rebate.
+
+        ``GET /api/v1/fees/quote`` (operationId ``getFeeQuote``).
+
+        What one Polymarket order on a sports or esports game outcome costs in fees, before and
+        after the wallet's rebate tier. The market, its live book and its fee curve are the same
+        reads as GET /api/v1/fair-price, and fee_per_share is the same formula: rate x (p x (1 -
+        p))^exponent per share at price p ...
+
+        Query parameters:
+            condition_id: Required. The market's condition id, raw or the mkt_-prefixed market.id V1 responses emit, as markets[].condition_id on GET /api/v1/games/{event_slug}/markets. The ...
+            outcome: Required. The outcome index to trade, 0 or 1, as outcomes[].index on GET /api/v1/games/{event_slug}/markets.
+            side: buy (the default) or sell the outcome's shares.
+            role: taker (the default): the order fills against the book and pays the fee. maker: the order rests on the book, pays no fee, and earns the wallet's maker rebate on ...
+            shares: The order's size in shares. Pass shares or notional_usd, exactly one.
+            notional_usd: The order's size in USD before the fee; shares is notional_usd / price. Pass shares or notional_usd, exactly one.
+            price: The fill price, 0.001 to 0.999. Omitted, the quote uses the live book: the best ask for a taker buy or a maker sell, the best bid for a taker sell or a maker ...
+            wallet: The wallet you trade from, usually your Polymarket proxy wallet, to read its taker and maker rebate tiers from Polymarket and price the rebate. 0xinsider does ...
+        """
+        result: ApiResponse[GetFeeQuoteResponse] = self._call("getFeeQuote", path_params={}, query={"condition_id": condition_id, "outcome": outcome, "side": side, "role": role, "shares": shares, "notional_usd": notional_usd, "price": price, "wallet": wallet})
+        return result
+
     @overload
     def list_positions(
         self,
@@ -5969,6 +6043,7 @@ class ResponseOperationsMixin:
         sort: Literal["rank", "grade", "volume", "predictions", "pnl", "win_rate", "edge"] | None = None,
         dir: Literal["asc", "desc"] | None = None,
         activity: Literal["all", "active", "inactive"] | None = None,
+        window: Literal["1d", "7d", "30d"] | None = None,
         if_none_match: None = None,
     ) -> ApiResponse[ListLeaderboardResponse]: ...
 
@@ -5983,6 +6058,7 @@ class ResponseOperationsMixin:
         sort: Literal["rank", "grade", "volume", "predictions", "pnl", "win_rate", "edge"] | None = None,
         dir: Literal["asc", "desc"] | None = None,
         activity: Literal["all", "active", "inactive"] | None = None,
+        window: Literal["1d", "7d", "30d"] | None = None,
         if_none_match: str | None,
     ) -> ApiResponse[ListLeaderboardResponse] | ApiResponse[NotModifiedResponse]: ...
 
@@ -5996,6 +6072,7 @@ class ResponseOperationsMixin:
         sort: Literal["rank", "grade", "volume", "predictions", "pnl", "win_rate", "edge"] | None = None,
         dir: Literal["asc", "desc"] | None = None,
         activity: Literal["all", "active", "inactive"] | None = None,
+        window: Literal["1d", "7d", "30d"] | None = None,
         if_none_match: str | None = None,
     ) -> ApiResponse[ListLeaderboardResponse] | ApiResponse[NotModifiedResponse]:
         """Get trader leaderboard.
@@ -6018,8 +6095,9 @@ class ResponseOperationsMixin:
             sort: Order of the list, the sort columns of the site's leaderboard (/skill-leaderboard). rank (default) is the board's own order, the rank the site and the trader ...
             dir: Direction of sort. Omitted, each sort reads in its natural direction: rank 1 first for rank (asc), largest first for every other sort (desc). The opposite ...
             activity: Limit the list to wallets by recent trading, the site leaderboard's split. active: the wallet's last trade, as its current grade recorded it and aged to today, ...
+            window: With sort=volume only: order by sports and esports USD volume over the last 1, 7 or 30 UTC days, today's trading so far included, on the same basis as the ...
         """
-        result: ApiResponse[ListLeaderboardResponse] | ApiResponse[NotModifiedResponse] = self._call("listLeaderboard", path_params={}, query={"limit": limit, "cursor": cursor, "category": category, "strategy": strategy, "sort": sort, "dir": dir, "activity": activity}, if_none_match=if_none_match)
+        result: ApiResponse[ListLeaderboardResponse] | ApiResponse[NotModifiedResponse] = self._call("listLeaderboard", path_params={}, query={"limit": limit, "cursor": cursor, "category": category, "strategy": strategy, "sort": sort, "dir": dir, "activity": activity, "window": window}, if_none_match=if_none_match)
         return result
 
     @overload
@@ -6057,7 +6135,7 @@ class ResponseOperationsMixin:
         Returns entitled published picks for the current product day, or for the past product
         day named by `date`. Pro includes five selections in total: the designated free
         selection and the first four non-free selections in publication order. Max opens every
-        available selection, up to twenty-five. A day ...
+        available selection, up to twenty-five. New ...
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
@@ -6621,10 +6699,10 @@ class ResponseOperationsMixin:
 
         ``GET /api/v1/markets/smart-money-flows`` (operationId ``listSmartMoneyFlows``).
 
-        Ranks sports and esports markets (#27306) by absolute net S/A/B-grade whale flow over a
-        requested timeframe. Use this discovery endpoint to answer where sharp money is flowing
-        before drilling into a specific market with /api/v1/market/{condition_id}/flow.
-        Pagination is anchored by an opaque cursor ...
+        Ranks sports and esports markets (#27306) by absolute net S and A grade large-trade flow
+        over a requested timeframe (#36564, #36883), excluding $0.00 ties and stripping equal
+        three-leg 1X2 complete-set NO buys. Use this discovery endpoint to answer where sharp
+        money is flowing before drilling into ...
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
@@ -6635,7 +6713,7 @@ class ResponseOperationsMixin:
             cursor: Opaque cursor from previous response's next_cursor. Encodes the first-page as_of timestamp, normalized effective filters, ranking and aggregate collection ...
             category: Filter by market category (case-insensitive). A canonical bucket name (e.g. Basketball) matches every provider member that folds into it (NBA, WNBA, NCAAB); a ...
             platform: Filter by source platform. all is a request-side no-op.
-            min_grade: Minimum latest trader grade included in the flow. Default B means S/A/B only; unranked traders are excluded.
+            min_grade: Minimum latest trader grade included in the flow. Default A means S and A only (#36564, #36883); pass B for S/A/B; unranked traders are excluded.
             direction: Optional post-aggregate flow direction filter.
             condition_id: Only this market's flow: an exact raw provider condition_id. Cannot be combined with event_slug (400). An unknown market returns an empty list.
             event_slug: Only the markets of one game: every market of the game behind this event slug, the moneyline, spreads, totals and props, as GET ...
@@ -6695,8 +6773,8 @@ class ResponseOperationsMixin:
 
         Canonical path for ranked sharp-money flows; /api/v1/markets/smart-money-flows remains
         live as a deprecated byte-identical alias of it. Ranks sports and esports markets
-        (#27306) by absolute net S/A/B-grade whale flow over a requested timeframe. Use this
-        discovery endpoint to answer where sharp ...
+        (#27306) by absolute net S and A grade large-trade flow over a requested timeframe
+        (#36564, #36883), excluding $0.00 ties and ...
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
@@ -6707,7 +6785,7 @@ class ResponseOperationsMixin:
             cursor: Opaque cursor from previous response's next_cursor. Encodes the first-page as_of timestamp, normalized effective filters, ranking and aggregate collection ...
             category: Filter by market category (case-insensitive). A canonical bucket name (e.g. Basketball) matches every provider member that folds into it (NBA, WNBA, NCAAB); a ...
             platform: Filter by source platform. all is a request-side no-op.
-            min_grade: Minimum latest trader grade included in the flow. Default B means S/A/B only; unranked traders are excluded.
+            min_grade: Minimum latest trader grade included in the flow. Default A means S and A only (#36564, #36883); pass B for S/A/B; unranked traders are excluded.
             direction: Optional post-aggregate flow direction filter.
             condition_id: Only this market's flow: an exact raw provider condition_id. Cannot be combined with event_slug (400). An unknown market returns an empty list.
             event_slug: Only the markets of one game: every market of the game behind this event slug, the moneyline, spreads, totals and props, as GET ...
@@ -6786,17 +6864,17 @@ class ResponseOperationsMixin:
 
         ``GET /api/v1/market/{condition_id}/holders`` (operationId ``getMarketHolders``).
 
-        The graded holder roster of one market, the roster a Pick of the Day draws its holder
-        list from, for any Polymarket market: every S/A/B wallet with open shares on either
-        outcome, from a complete provider holder scan, each with its net shares, their value
-        (Polymarket's own currentValue for the leg, ...
+        The graded holder roster of one market, for any Polymarket market: every S/A/B wallet
+        with open shares on either outcome, from a complete provider holder scan, each with its
+        net shares, their value (Polymarket's own currentValue for the leg, scaled to the net
+        shares for a wallet holding both ...
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
 
         Query parameters:
             outcome: Keep holders netting one side. `all` (default) lists both.
-            min_grade: Narrow within the graded cohort: `S` keeps S, `A` keeps S and A, `B` (default) keeps S, A and B. `C`, `D` and `F` are rejected with 400: the route lists the ...
+            min_grade: Narrow within the graded cohort: `S` keeps S, `A` (default) keeps S and A, the graded money, `B` keeps S, A and B. The default was `B` until #36945 (November ...
             limit: Maximum holders per page. Out-of-range values are clamped to 1..100.
             cursor: Opaque pagination cursor from the previous response's next_cursor. New cursors carry an absolute next offset bound to normalized condition_id, outcome and ...
             as_of: kickoff: the roster as it stood at the game's kickoff, for a sports or esports game moneyline (#34064). Omit it for the current roster; any other value is 400 ...
@@ -6877,9 +6955,9 @@ class ResponseOperationsMixin:
         ``GET /api/v1/market/{condition_id}/flow`` (operationId ``getMarketFlow``).
 
         Canonical since #16312; GET /api/v1/market/{condition_id}/intel is its deprecated alias
-        and serves the same body under object market_intel. One market's flow and top positions:
-        the signed flow of every tracked large trade in the window (net_flow_usd and its YES or
-        NO direction), the large-trade ...
+        and serves the same body under object market_intel. One market's S and A graded flow and
+        top positions (#36883): the signed flow of S and A large trades in the window
+        (net_flow_usd and its YES, NO or NEUTRAL ...
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
@@ -7011,9 +7089,9 @@ class ResponseOperationsMixin:
         ``GET /api/v1/market/{condition_id}/snapshot`` (operationId ``getMarketSnapshot``).
 
         Provider-first market card snapshot with canonical identity, outcome labels, cached top-
-        of-book when available, liquidity, live sports context, and explicit
-        freshness/unavailable states. The first read of an open market no reader holds answers
-        top_of_book reason cache_miss and starts its live book: ...
+        of-book when available, liquidity, live sports context, Polymarket's clarifications of
+        how the market settles (quoted unedited, from a mirror of Gamma GET /market-
+        clarifications refreshed every minute), and ...
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
@@ -7660,7 +7738,7 @@ class ResponseOperationsMixin:
         protocol_version: Literal["v1", "v2"] | None = None,
         limit: int | None = None,
         cursor: str | None = None,
-        expand: list[Literal["sharp_money", "quotes", "trading_terms"]] | None = None,
+        expand: list[Literal["sharp_money", "quotes", "trading_terms", "description"]] | None = None,
         if_none_match: None = None,
     ) -> ApiResponse[ListGameMarketsResponse]: ...
 
@@ -7674,7 +7752,7 @@ class ResponseOperationsMixin:
         protocol_version: Literal["v1", "v2"] | None = None,
         limit: int | None = None,
         cursor: str | None = None,
-        expand: list[Literal["sharp_money", "quotes", "trading_terms"]] | None = None,
+        expand: list[Literal["sharp_money", "quotes", "trading_terms", "description"]] | None = None,
         if_none_match: str | None,
     ) -> ApiResponse[ListGameMarketsResponse] | ApiResponse[NotModifiedResponse]: ...
 
@@ -7687,7 +7765,7 @@ class ResponseOperationsMixin:
         protocol_version: Literal["v1", "v2"] | None = None,
         limit: int | None = None,
         cursor: str | None = None,
-        expand: list[Literal["sharp_money", "quotes", "trading_terms"]] | None = None,
+        expand: list[Literal["sharp_money", "quotes", "trading_terms", "description"]] | None = None,
         if_none_match: str | None = None,
     ) -> ApiResponse[ListGameMarketsResponse] | ApiResponse[NotModifiedResponse]:
         """List a game's markets.
@@ -7708,7 +7786,7 @@ class ResponseOperationsMixin:
             protocol_version: v1 keeps the markets that trade on Polymarket's CTF exchanges, v2 the ones on Protocol V2 (ExchangeV3), each row's protocol_version. Omitted keeps both. Any ...
             limit: Page size. Out-of-range values are clamped to 1..100.
             cursor: Opaque gmk_v1_ cursor from next_cursor, sent with the same filters. It pins the page position (sports_market_type, line, condition_id), not a snapshot. A ...
-            expand: sharp_money adds each row's sharp_money: the game page's per-line split, side USD and S, A and B wallet counts per outcome. One read for the event whatever the ...
+            expand: sharp_money adds each row's sharp_money: the game page's per-line split, side USD from S and A grade wallets and S, A and B wallet counts per outcome. One read ...
         """
         result: ApiResponse[ListGameMarketsResponse] | ApiResponse[NotModifiedResponse] = self._call("listGameMarkets", path_params={"event_slug": event_slug}, query={"sports_market_type": sports_market_type, "status": status, "protocol_version": protocol_version, "limit": limit, "cursor": cursor, "expand": expand}, if_none_match=if_none_match)
         return result
@@ -7739,10 +7817,10 @@ class ResponseOperationsMixin:
 
         ``GET /api/v1/games/{event_slug}/sharp-money`` (operationId ``getGameSharpMoney``).
 
-        Where the graded money sits on a whole game, in one read: the S, A and B grade wallets'
-        USD on each outcome (home, away and, for a 1X2 game, draw) summed across the game's
-        markets, each outcome's integer share, the leader and wallet counts by grade, with the
-        backend's verdict on the split. It is ...
+        Where the graded money sits on a whole game, in one read: the S and A grade wallets' USD
+        on each outcome (home, away and, for a 1X2 game, draw) summed across the game's markets,
+        each outcome's integer share, the leader and wallet counts by grade, with the backend's
+        verdict on the split. wallets.b ...
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
@@ -7806,9 +7884,9 @@ class ResponseOperationsMixin:
         ``GET /api/v1/games/{event_slug}/holders`` (operationId ``getGameHolders``).
 
         The S, A and B graded holders of up to 25 markets of one game in one call. Each item is
-        GET /api/v1/market/{condition_id}/holders for one market, unfiltered and cut to limit,
-        with the same market, scan and totals beside it. Pass condition_ids from GET
-        /api/v1/games/{event_slug}/markets; a market ...
+        GET /api/v1/market/{condition_id}/holders for one market with min_grade=B, S, A and B,
+        cut to limit, with the same market, scan and totals beside it; the totals count S and A
+        wallets, the graded money (#36945). ...
 
         Query parameters:
             condition_ids: Required. 1 to 25 condition_id values of this game's markets, comma-separated. The key may also repeat (condition_ids=a&condition_ids=b). A raw provider condition_id or ...
@@ -8347,10 +8425,10 @@ class ResponseOperationsMixin:
 
         ``GET /api/v1/reports/resolutions`` (operationId ``getResolutionReport``).
 
-        One UTC day's resolved markets: how often the side the profitable (S, A and B grade)
-        wallets held won, beside how often every qualifying wallet's side won, one vote each.
-        `markets` lists each market they held a position in, with the consensus side, its
-        confidence, and the full roster of wallets, ...
+        One UTC day's resolved markets: how often the side the profitable wallets bought won,
+        beside how often every qualifying wallet's side won, one vote each. `scored_grades`
+        names their grades: S and A from 2026-11-24, S, A and B before; an earlier day keeps the
+        wallets it was published with. From ...
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
@@ -8507,9 +8585,9 @@ class ResponseOperationsMixin:
         ``GET /api/v1/me`` (operationId ``getAccountIdentity``).
 
         Returns caller-owned account and credential IDs, credential validity, paid-data
-        entitlement and approved scopes. Null scopes mean full legacy developer-key access.
-        Valid credentials can use this control-plane diagnostic path after paid access lapses;
-        data routes still require active paid access. ...
+        entitlement, the plan (pro or max, null while paid access is lapsed) and approved
+        scopes. Read GET /api/v1/usage for the plan's per-minute rate limit and monthly quota
+        (#37127). Null scopes mean full legacy ...
         """
         result: ApiResponse[AccountIdentity] = self._call("getAccountIdentity", path_params={}, query={})
         return result
@@ -8937,8 +9015,8 @@ class ResponseOperationsMixin:
 
         Max-only canonical Edge Hunter API with board, signals and observations views. An active
         Pro credential receives 403 forbidden with reason max_plan_required. Default board
-        admission and ordering remain compatible: B grade floor, 30-row cap, 48-hour kickoff
-        horizon, full Max projection and both ...
+        admission and ordering remain compatible: A grade floor (B aliases A), 30-row cap,
+        48-hour kickoff horizon, full Max projection ...
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
@@ -8949,7 +9027,7 @@ class ResponseOperationsMixin:
             cohort: Required for view=observations; wider_holder, in_play or emerging_pile. Rejected for board and signals. wider_holder covers pregame markets that view=signals ...
             admission: Opt-in admission rule for view=observations with cohort=wider_holder; rejected for every other view and cohort. most_held_48h returns the most-held selection ...
             place_exits_since: view=observations with cohort=wider_holder and an admission only; rejected otherwise. An RFC 3339 time within the last 48 hours: the response adds place_exits, ...
-            min_grade: Board and signals: S, A or B, default B. Requires a piled-side holder at the selected grade floor or better, without removing other holders. Rejected for ...
+            min_grade: Board and signals: S or A (default A; B is accepted as a legacy alias for A and normalized to A in board.min_grade, cursors and ETags). Requires a piled-side ...
             limit: Board row cap defaults to 30 and clamps integer values to 1..30; total counts selected admitted rows before the cap. Signals and observations page size ...
             cursor: Opaque canonical Edge Hunter cursor from next_cursor. Bound to view, every normalized selection axis, grade/horizon where applicable, source snapshot and ...
             horizon_hours: Kickoff window for board (default 48) or signals (default 12). Integer values clamp to 1..48. Rejected for observations, whose pre-game universe is fixed at 48 ...
@@ -9666,6 +9744,40 @@ class AsyncOperationsMixin:
         result: GetFairPriceResponse | NotModifiedResponse = await self._call("getFairPrice", path_params={}, query={"condition_id": condition_id, "outcome": outcome, "event_slug": event_slug, "market_type": market_type, "outcome_label": outcome_label, "line": line, "max_spread_c": max_spread_c, "min_book_usd_within_2c": min_book_usd_within_2c}, if_none_match=if_none_match)
         return result
 
+    async def get_fee_quote(
+        self,
+        *,
+        condition_id: str | None = None,
+        outcome: Literal[0, 1] | None = None,
+        side: Literal["buy", "sell"] | None = None,
+        role: Literal["taker", "maker"] | None = None,
+        shares: float | None = None,
+        notional_usd: float | None = None,
+        price: float | None = None,
+        wallet: str | None = None,
+    ) -> GetFeeQuoteResponse:
+        """Get one order's Polymarket fee and rebate.
+
+        ``GET /api/v1/fees/quote`` (operationId ``getFeeQuote``).
+
+        What one Polymarket order on a sports or esports game outcome costs in fees, before and
+        after the wallet's rebate tier. The market, its live book and its fee curve are the same
+        reads as GET /api/v1/fair-price, and fee_per_share is the same formula: rate x (p x (1 -
+        p))^exponent per share at price p ...
+
+        Query parameters:
+            condition_id: Required. The market's condition id, raw or the mkt_-prefixed market.id V1 responses emit, as markets[].condition_id on GET /api/v1/games/{event_slug}/markets. The ...
+            outcome: Required. The outcome index to trade, 0 or 1, as outcomes[].index on GET /api/v1/games/{event_slug}/markets.
+            side: buy (the default) or sell the outcome's shares.
+            role: taker (the default): the order fills against the book and pays the fee. maker: the order rests on the book, pays no fee, and earns the wallet's maker rebate on ...
+            shares: The order's size in shares. Pass shares or notional_usd, exactly one.
+            notional_usd: The order's size in USD before the fee; shares is notional_usd / price. Pass shares or notional_usd, exactly one.
+            price: The fill price, 0.001 to 0.999. Omitted, the quote uses the live book: the best ask for a taker buy or a maker sell, the best bid for a taker sell or a maker ...
+            wallet: The wallet you trade from, usually your Polymarket proxy wallet, to read its taker and maker rebate tiers from Polymarket and price the rebate. 0xinsider does ...
+        """
+        result: GetFeeQuoteResponse = await self._call("getFeeQuote", path_params={}, query={"condition_id": condition_id, "outcome": outcome, "side": side, "role": role, "shares": shares, "notional_usd": notional_usd, "price": price, "wallet": wallet})
+        return result
+
     @overload
     async def list_positions(
         self,
@@ -10330,6 +10442,7 @@ class AsyncOperationsMixin:
         sort: Literal["rank", "grade", "volume", "predictions", "pnl", "win_rate", "edge"] | None = None,
         dir: Literal["asc", "desc"] | None = None,
         activity: Literal["all", "active", "inactive"] | None = None,
+        window: Literal["1d", "7d", "30d"] | None = None,
         if_none_match: None = None,
     ) -> ListLeaderboardResponse: ...
 
@@ -10344,6 +10457,7 @@ class AsyncOperationsMixin:
         sort: Literal["rank", "grade", "volume", "predictions", "pnl", "win_rate", "edge"] | None = None,
         dir: Literal["asc", "desc"] | None = None,
         activity: Literal["all", "active", "inactive"] | None = None,
+        window: Literal["1d", "7d", "30d"] | None = None,
         if_none_match: str | None,
     ) -> ListLeaderboardResponse | NotModifiedResponse: ...
 
@@ -10357,6 +10471,7 @@ class AsyncOperationsMixin:
         sort: Literal["rank", "grade", "volume", "predictions", "pnl", "win_rate", "edge"] | None = None,
         dir: Literal["asc", "desc"] | None = None,
         activity: Literal["all", "active", "inactive"] | None = None,
+        window: Literal["1d", "7d", "30d"] | None = None,
         if_none_match: str | None = None,
     ) -> ListLeaderboardResponse | NotModifiedResponse:
         """Get trader leaderboard.
@@ -10379,8 +10494,9 @@ class AsyncOperationsMixin:
             sort: Order of the list, the sort columns of the site's leaderboard (/skill-leaderboard). rank (default) is the board's own order, the rank the site and the trader ...
             dir: Direction of sort. Omitted, each sort reads in its natural direction: rank 1 first for rank (asc), largest first for every other sort (desc). The opposite ...
             activity: Limit the list to wallets by recent trading, the site leaderboard's split. active: the wallet's last trade, as its current grade recorded it and aged to today, ...
+            window: With sort=volume only: order by sports and esports USD volume over the last 1, 7 or 30 UTC days, today's trading so far included, on the same basis as the ...
         """
-        result: ListLeaderboardResponse | NotModifiedResponse = await self._call("listLeaderboard", path_params={}, query={"limit": limit, "cursor": cursor, "category": category, "strategy": strategy, "sort": sort, "dir": dir, "activity": activity}, if_none_match=if_none_match)
+        result: ListLeaderboardResponse | NotModifiedResponse = await self._call("listLeaderboard", path_params={}, query={"limit": limit, "cursor": cursor, "category": category, "strategy": strategy, "sort": sort, "dir": dir, "activity": activity, "window": window}, if_none_match=if_none_match)
         return result
 
     @overload
@@ -10418,7 +10534,7 @@ class AsyncOperationsMixin:
         Returns entitled published picks for the current product day, or for the past product
         day named by `date`. Pro includes five selections in total: the designated free
         selection and the first four non-free selections in publication order. Max opens every
-        available selection, up to twenty-five. A day ...
+        available selection, up to twenty-five. New ...
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
@@ -10982,10 +11098,10 @@ class AsyncOperationsMixin:
 
         ``GET /api/v1/markets/smart-money-flows`` (operationId ``listSmartMoneyFlows``).
 
-        Ranks sports and esports markets (#27306) by absolute net S/A/B-grade whale flow over a
-        requested timeframe. Use this discovery endpoint to answer where sharp money is flowing
-        before drilling into a specific market with /api/v1/market/{condition_id}/flow.
-        Pagination is anchored by an opaque cursor ...
+        Ranks sports and esports markets (#27306) by absolute net S and A grade large-trade flow
+        over a requested timeframe (#36564, #36883), excluding $0.00 ties and stripping equal
+        three-leg 1X2 complete-set NO buys. Use this discovery endpoint to answer where sharp
+        money is flowing before drilling into ...
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
@@ -10996,7 +11112,7 @@ class AsyncOperationsMixin:
             cursor: Opaque cursor from previous response's next_cursor. Encodes the first-page as_of timestamp, normalized effective filters, ranking and aggregate collection ...
             category: Filter by market category (case-insensitive). A canonical bucket name (e.g. Basketball) matches every provider member that folds into it (NBA, WNBA, NCAAB); a ...
             platform: Filter by source platform. all is a request-side no-op.
-            min_grade: Minimum latest trader grade included in the flow. Default B means S/A/B only; unranked traders are excluded.
+            min_grade: Minimum latest trader grade included in the flow. Default A means S and A only (#36564, #36883); pass B for S/A/B; unranked traders are excluded.
             direction: Optional post-aggregate flow direction filter.
             condition_id: Only this market's flow: an exact raw provider condition_id. Cannot be combined with event_slug (400). An unknown market returns an empty list.
             event_slug: Only the markets of one game: every market of the game behind this event slug, the moneyline, spreads, totals and props, as GET ...
@@ -11056,8 +11172,8 @@ class AsyncOperationsMixin:
 
         Canonical path for ranked sharp-money flows; /api/v1/markets/smart-money-flows remains
         live as a deprecated byte-identical alias of it. Ranks sports and esports markets
-        (#27306) by absolute net S/A/B-grade whale flow over a requested timeframe. Use this
-        discovery endpoint to answer where sharp ...
+        (#27306) by absolute net S and A grade large-trade flow over a requested timeframe
+        (#36564, #36883), excluding $0.00 ties and ...
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
@@ -11068,7 +11184,7 @@ class AsyncOperationsMixin:
             cursor: Opaque cursor from previous response's next_cursor. Encodes the first-page as_of timestamp, normalized effective filters, ranking and aggregate collection ...
             category: Filter by market category (case-insensitive). A canonical bucket name (e.g. Basketball) matches every provider member that folds into it (NBA, WNBA, NCAAB); a ...
             platform: Filter by source platform. all is a request-side no-op.
-            min_grade: Minimum latest trader grade included in the flow. Default B means S/A/B only; unranked traders are excluded.
+            min_grade: Minimum latest trader grade included in the flow. Default A means S and A only (#36564, #36883); pass B for S/A/B; unranked traders are excluded.
             direction: Optional post-aggregate flow direction filter.
             condition_id: Only this market's flow: an exact raw provider condition_id. Cannot be combined with event_slug (400). An unknown market returns an empty list.
             event_slug: Only the markets of one game: every market of the game behind this event slug, the moneyline, spreads, totals and props, as GET ...
@@ -11147,17 +11263,17 @@ class AsyncOperationsMixin:
 
         ``GET /api/v1/market/{condition_id}/holders`` (operationId ``getMarketHolders``).
 
-        The graded holder roster of one market, the roster a Pick of the Day draws its holder
-        list from, for any Polymarket market: every S/A/B wallet with open shares on either
-        outcome, from a complete provider holder scan, each with its net shares, their value
-        (Polymarket's own currentValue for the leg, ...
+        The graded holder roster of one market, for any Polymarket market: every S/A/B wallet
+        with open shares on either outcome, from a complete provider holder scan, each with its
+        net shares, their value (Polymarket's own currentValue for the leg, scaled to the net
+        shares for a wallet holding both ...
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
 
         Query parameters:
             outcome: Keep holders netting one side. `all` (default) lists both.
-            min_grade: Narrow within the graded cohort: `S` keeps S, `A` keeps S and A, `B` (default) keeps S, A and B. `C`, `D` and `F` are rejected with 400: the route lists the ...
+            min_grade: Narrow within the graded cohort: `S` keeps S, `A` (default) keeps S and A, the graded money, `B` keeps S, A and B. The default was `B` until #36945 (November ...
             limit: Maximum holders per page. Out-of-range values are clamped to 1..100.
             cursor: Opaque pagination cursor from the previous response's next_cursor. New cursors carry an absolute next offset bound to normalized condition_id, outcome and ...
             as_of: kickoff: the roster as it stood at the game's kickoff, for a sports or esports game moneyline (#34064). Omit it for the current roster; any other value is 400 ...
@@ -11238,9 +11354,9 @@ class AsyncOperationsMixin:
         ``GET /api/v1/market/{condition_id}/flow`` (operationId ``getMarketFlow``).
 
         Canonical since #16312; GET /api/v1/market/{condition_id}/intel is its deprecated alias
-        and serves the same body under object market_intel. One market's flow and top positions:
-        the signed flow of every tracked large trade in the window (net_flow_usd and its YES or
-        NO direction), the large-trade ...
+        and serves the same body under object market_intel. One market's S and A graded flow and
+        top positions (#36883): the signed flow of S and A large trades in the window
+        (net_flow_usd and its YES, NO or NEUTRAL ...
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
@@ -11372,9 +11488,9 @@ class AsyncOperationsMixin:
         ``GET /api/v1/market/{condition_id}/snapshot`` (operationId ``getMarketSnapshot``).
 
         Provider-first market card snapshot with canonical identity, outcome labels, cached top-
-        of-book when available, liquidity, live sports context, and explicit
-        freshness/unavailable states. The first read of an open market no reader holds answers
-        top_of_book reason cache_miss and starts its live book: ...
+        of-book when available, liquidity, live sports context, Polymarket's clarifications of
+        how the market settles (quoted unedited, from a mirror of Gamma GET /market-
+        clarifications refreshed every minute), and ...
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
@@ -12021,7 +12137,7 @@ class AsyncOperationsMixin:
         protocol_version: Literal["v1", "v2"] | None = None,
         limit: int | None = None,
         cursor: str | None = None,
-        expand: list[Literal["sharp_money", "quotes", "trading_terms"]] | None = None,
+        expand: list[Literal["sharp_money", "quotes", "trading_terms", "description"]] | None = None,
         if_none_match: None = None,
     ) -> ListGameMarketsResponse: ...
 
@@ -12035,7 +12151,7 @@ class AsyncOperationsMixin:
         protocol_version: Literal["v1", "v2"] | None = None,
         limit: int | None = None,
         cursor: str | None = None,
-        expand: list[Literal["sharp_money", "quotes", "trading_terms"]] | None = None,
+        expand: list[Literal["sharp_money", "quotes", "trading_terms", "description"]] | None = None,
         if_none_match: str | None,
     ) -> ListGameMarketsResponse | NotModifiedResponse: ...
 
@@ -12048,7 +12164,7 @@ class AsyncOperationsMixin:
         protocol_version: Literal["v1", "v2"] | None = None,
         limit: int | None = None,
         cursor: str | None = None,
-        expand: list[Literal["sharp_money", "quotes", "trading_terms"]] | None = None,
+        expand: list[Literal["sharp_money", "quotes", "trading_terms", "description"]] | None = None,
         if_none_match: str | None = None,
     ) -> ListGameMarketsResponse | NotModifiedResponse:
         """List a game's markets.
@@ -12069,7 +12185,7 @@ class AsyncOperationsMixin:
             protocol_version: v1 keeps the markets that trade on Polymarket's CTF exchanges, v2 the ones on Protocol V2 (ExchangeV3), each row's protocol_version. Omitted keeps both. Any ...
             limit: Page size. Out-of-range values are clamped to 1..100.
             cursor: Opaque gmk_v1_ cursor from next_cursor, sent with the same filters. It pins the page position (sports_market_type, line, condition_id), not a snapshot. A ...
-            expand: sharp_money adds each row's sharp_money: the game page's per-line split, side USD and S, A and B wallet counts per outcome. One read for the event whatever the ...
+            expand: sharp_money adds each row's sharp_money: the game page's per-line split, side USD from S and A grade wallets and S, A and B wallet counts per outcome. One read ...
         """
         result: ListGameMarketsResponse | NotModifiedResponse = await self._call("listGameMarkets", path_params={"event_slug": event_slug}, query={"sports_market_type": sports_market_type, "status": status, "protocol_version": protocol_version, "limit": limit, "cursor": cursor, "expand": expand}, if_none_match=if_none_match)
         return result
@@ -12100,10 +12216,10 @@ class AsyncOperationsMixin:
 
         ``GET /api/v1/games/{event_slug}/sharp-money`` (operationId ``getGameSharpMoney``).
 
-        Where the graded money sits on a whole game, in one read: the S, A and B grade wallets'
-        USD on each outcome (home, away and, for a 1X2 game, draw) summed across the game's
-        markets, each outcome's integer share, the leader and wallet counts by grade, with the
-        backend's verdict on the split. It is ...
+        Where the graded money sits on a whole game, in one read: the S and A grade wallets' USD
+        on each outcome (home, away and, for a 1X2 game, draw) summed across the game's markets,
+        each outcome's integer share, the leader and wallet counts by grade, with the backend's
+        verdict on the split. wallets.b ...
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
@@ -12167,9 +12283,9 @@ class AsyncOperationsMixin:
         ``GET /api/v1/games/{event_slug}/holders`` (operationId ``getGameHolders``).
 
         The S, A and B graded holders of up to 25 markets of one game in one call. Each item is
-        GET /api/v1/market/{condition_id}/holders for one market, unfiltered and cut to limit,
-        with the same market, scan and totals beside it. Pass condition_ids from GET
-        /api/v1/games/{event_slug}/markets; a market ...
+        GET /api/v1/market/{condition_id}/holders for one market with min_grade=B, S, A and B,
+        cut to limit, with the same market, scan and totals beside it; the totals count S and A
+        wallets, the graded money (#36945). ...
 
         Query parameters:
             condition_ids: Required. 1 to 25 condition_id values of this game's markets, comma-separated. The key may also repeat (condition_ids=a&condition_ids=b). A raw provider condition_id or ...
@@ -12708,10 +12824,10 @@ class AsyncOperationsMixin:
 
         ``GET /api/v1/reports/resolutions`` (operationId ``getResolutionReport``).
 
-        One UTC day's resolved markets: how often the side the profitable (S, A and B grade)
-        wallets held won, beside how often every qualifying wallet's side won, one vote each.
-        `markets` lists each market they held a position in, with the consensus side, its
-        confidence, and the full roster of wallets, ...
+        One UTC day's resolved markets: how often the side the profitable wallets bought won,
+        beside how often every qualifying wallet's side won, one vote each. `scored_grades`
+        names their grades: S and A from 2026-11-24, S, A and B before; an earlier day keeps the
+        wallets it was published with. From ...
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
@@ -12868,9 +12984,9 @@ class AsyncOperationsMixin:
         ``GET /api/v1/me`` (operationId ``getAccountIdentity``).
 
         Returns caller-owned account and credential IDs, credential validity, paid-data
-        entitlement and approved scopes. Null scopes mean full legacy developer-key access.
-        Valid credentials can use this control-plane diagnostic path after paid access lapses;
-        data routes still require active paid access. ...
+        entitlement, the plan (pro or max, null while paid access is lapsed) and approved
+        scopes. Read GET /api/v1/usage for the plan's per-minute rate limit and monthly quota
+        (#37127). Null scopes mean full legacy ...
         """
         result: AccountIdentity = await self._call("getAccountIdentity", path_params={}, query={})
         return result
@@ -13298,8 +13414,8 @@ class AsyncOperationsMixin:
 
         Max-only canonical Edge Hunter API with board, signals and observations views. An active
         Pro credential receives 403 forbidden with reason max_plan_required. Default board
-        admission and ordering remain compatible: B grade floor, 30-row cap, 48-hour kickoff
-        horizon, full Max projection and both ...
+        admission and ordering remain compatible: A grade floor (B aliases A), 30-row cap,
+        48-hour kickoff horizon, full Max projection ...
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
@@ -13310,7 +13426,7 @@ class AsyncOperationsMixin:
             cohort: Required for view=observations; wider_holder, in_play or emerging_pile. Rejected for board and signals. wider_holder covers pregame markets that view=signals ...
             admission: Opt-in admission rule for view=observations with cohort=wider_holder; rejected for every other view and cohort. most_held_48h returns the most-held selection ...
             place_exits_since: view=observations with cohort=wider_holder and an admission only; rejected otherwise. An RFC 3339 time within the last 48 hours: the response adds place_exits, ...
-            min_grade: Board and signals: S, A or B, default B. Requires a piled-side holder at the selected grade floor or better, without removing other holders. Rejected for ...
+            min_grade: Board and signals: S or A (default A; B is accepted as a legacy alias for A and normalized to A in board.min_grade, cursors and ETags). Requires a piled-side ...
             limit: Board row cap defaults to 30 and clamps integer values to 1..30; total counts selected admitted rows before the cap. Signals and observations page size ...
             cursor: Opaque canonical Edge Hunter cursor from next_cursor. Bound to view, every normalized selection axis, grade/horizon where applicable, source snapshot and ...
             horizon_hours: Kickoff window for board (default 48) or signals (default 12). Integer values clamp to 1..48. Rejected for observations, whose pre-game universe is fixed at 48 ...
@@ -14026,6 +14142,40 @@ class AsyncResponseOperationsMixin:
         result: ApiResponse[GetFairPriceResponse] | ApiResponse[NotModifiedResponse] = await self._call("getFairPrice", path_params={}, query={"condition_id": condition_id, "outcome": outcome, "event_slug": event_slug, "market_type": market_type, "outcome_label": outcome_label, "line": line, "max_spread_c": max_spread_c, "min_book_usd_within_2c": min_book_usd_within_2c}, if_none_match=if_none_match)
         return result
 
+    async def get_fee_quote(
+        self,
+        *,
+        condition_id: str | None = None,
+        outcome: Literal[0, 1] | None = None,
+        side: Literal["buy", "sell"] | None = None,
+        role: Literal["taker", "maker"] | None = None,
+        shares: float | None = None,
+        notional_usd: float | None = None,
+        price: float | None = None,
+        wallet: str | None = None,
+    ) -> ApiResponse[GetFeeQuoteResponse]:
+        """Get one order's Polymarket fee and rebate.
+
+        ``GET /api/v1/fees/quote`` (operationId ``getFeeQuote``).
+
+        What one Polymarket order on a sports or esports game outcome costs in fees, before and
+        after the wallet's rebate tier. The market, its live book and its fee curve are the same
+        reads as GET /api/v1/fair-price, and fee_per_share is the same formula: rate x (p x (1 -
+        p))^exponent per share at price p ...
+
+        Query parameters:
+            condition_id: Required. The market's condition id, raw or the mkt_-prefixed market.id V1 responses emit, as markets[].condition_id on GET /api/v1/games/{event_slug}/markets. The ...
+            outcome: Required. The outcome index to trade, 0 or 1, as outcomes[].index on GET /api/v1/games/{event_slug}/markets.
+            side: buy (the default) or sell the outcome's shares.
+            role: taker (the default): the order fills against the book and pays the fee. maker: the order rests on the book, pays no fee, and earns the wallet's maker rebate on ...
+            shares: The order's size in shares. Pass shares or notional_usd, exactly one.
+            notional_usd: The order's size in USD before the fee; shares is notional_usd / price. Pass shares or notional_usd, exactly one.
+            price: The fill price, 0.001 to 0.999. Omitted, the quote uses the live book: the best ask for a taker buy or a maker sell, the best bid for a taker sell or a maker ...
+            wallet: The wallet you trade from, usually your Polymarket proxy wallet, to read its taker and maker rebate tiers from Polymarket and price the rebate. 0xinsider does ...
+        """
+        result: ApiResponse[GetFeeQuoteResponse] = await self._call("getFeeQuote", path_params={}, query={"condition_id": condition_id, "outcome": outcome, "side": side, "role": role, "shares": shares, "notional_usd": notional_usd, "price": price, "wallet": wallet})
+        return result
+
     @overload
     async def list_positions(
         self,
@@ -14690,6 +14840,7 @@ class AsyncResponseOperationsMixin:
         sort: Literal["rank", "grade", "volume", "predictions", "pnl", "win_rate", "edge"] | None = None,
         dir: Literal["asc", "desc"] | None = None,
         activity: Literal["all", "active", "inactive"] | None = None,
+        window: Literal["1d", "7d", "30d"] | None = None,
         if_none_match: None = None,
     ) -> ApiResponse[ListLeaderboardResponse]: ...
 
@@ -14704,6 +14855,7 @@ class AsyncResponseOperationsMixin:
         sort: Literal["rank", "grade", "volume", "predictions", "pnl", "win_rate", "edge"] | None = None,
         dir: Literal["asc", "desc"] | None = None,
         activity: Literal["all", "active", "inactive"] | None = None,
+        window: Literal["1d", "7d", "30d"] | None = None,
         if_none_match: str | None,
     ) -> ApiResponse[ListLeaderboardResponse] | ApiResponse[NotModifiedResponse]: ...
 
@@ -14717,6 +14869,7 @@ class AsyncResponseOperationsMixin:
         sort: Literal["rank", "grade", "volume", "predictions", "pnl", "win_rate", "edge"] | None = None,
         dir: Literal["asc", "desc"] | None = None,
         activity: Literal["all", "active", "inactive"] | None = None,
+        window: Literal["1d", "7d", "30d"] | None = None,
         if_none_match: str | None = None,
     ) -> ApiResponse[ListLeaderboardResponse] | ApiResponse[NotModifiedResponse]:
         """Get trader leaderboard.
@@ -14739,8 +14892,9 @@ class AsyncResponseOperationsMixin:
             sort: Order of the list, the sort columns of the site's leaderboard (/skill-leaderboard). rank (default) is the board's own order, the rank the site and the trader ...
             dir: Direction of sort. Omitted, each sort reads in its natural direction: rank 1 first for rank (asc), largest first for every other sort (desc). The opposite ...
             activity: Limit the list to wallets by recent trading, the site leaderboard's split. active: the wallet's last trade, as its current grade recorded it and aged to today, ...
+            window: With sort=volume only: order by sports and esports USD volume over the last 1, 7 or 30 UTC days, today's trading so far included, on the same basis as the ...
         """
-        result: ApiResponse[ListLeaderboardResponse] | ApiResponse[NotModifiedResponse] = await self._call("listLeaderboard", path_params={}, query={"limit": limit, "cursor": cursor, "category": category, "strategy": strategy, "sort": sort, "dir": dir, "activity": activity}, if_none_match=if_none_match)
+        result: ApiResponse[ListLeaderboardResponse] | ApiResponse[NotModifiedResponse] = await self._call("listLeaderboard", path_params={}, query={"limit": limit, "cursor": cursor, "category": category, "strategy": strategy, "sort": sort, "dir": dir, "activity": activity, "window": window}, if_none_match=if_none_match)
         return result
 
     @overload
@@ -14778,7 +14932,7 @@ class AsyncResponseOperationsMixin:
         Returns entitled published picks for the current product day, or for the past product
         day named by `date`. Pro includes five selections in total: the designated free
         selection and the first four non-free selections in publication order. Max opens every
-        available selection, up to twenty-five. A day ...
+        available selection, up to twenty-five. New ...
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
@@ -15342,10 +15496,10 @@ class AsyncResponseOperationsMixin:
 
         ``GET /api/v1/markets/smart-money-flows`` (operationId ``listSmartMoneyFlows``).
 
-        Ranks sports and esports markets (#27306) by absolute net S/A/B-grade whale flow over a
-        requested timeframe. Use this discovery endpoint to answer where sharp money is flowing
-        before drilling into a specific market with /api/v1/market/{condition_id}/flow.
-        Pagination is anchored by an opaque cursor ...
+        Ranks sports and esports markets (#27306) by absolute net S and A grade large-trade flow
+        over a requested timeframe (#36564, #36883), excluding $0.00 ties and stripping equal
+        three-leg 1X2 complete-set NO buys. Use this discovery endpoint to answer where sharp
+        money is flowing before drilling into ...
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
@@ -15356,7 +15510,7 @@ class AsyncResponseOperationsMixin:
             cursor: Opaque cursor from previous response's next_cursor. Encodes the first-page as_of timestamp, normalized effective filters, ranking and aggregate collection ...
             category: Filter by market category (case-insensitive). A canonical bucket name (e.g. Basketball) matches every provider member that folds into it (NBA, WNBA, NCAAB); a ...
             platform: Filter by source platform. all is a request-side no-op.
-            min_grade: Minimum latest trader grade included in the flow. Default B means S/A/B only; unranked traders are excluded.
+            min_grade: Minimum latest trader grade included in the flow. Default A means S and A only (#36564, #36883); pass B for S/A/B; unranked traders are excluded.
             direction: Optional post-aggregate flow direction filter.
             condition_id: Only this market's flow: an exact raw provider condition_id. Cannot be combined with event_slug (400). An unknown market returns an empty list.
             event_slug: Only the markets of one game: every market of the game behind this event slug, the moneyline, spreads, totals and props, as GET ...
@@ -15416,8 +15570,8 @@ class AsyncResponseOperationsMixin:
 
         Canonical path for ranked sharp-money flows; /api/v1/markets/smart-money-flows remains
         live as a deprecated byte-identical alias of it. Ranks sports and esports markets
-        (#27306) by absolute net S/A/B-grade whale flow over a requested timeframe. Use this
-        discovery endpoint to answer where sharp ...
+        (#27306) by absolute net S and A grade large-trade flow over a requested timeframe
+        (#36564, #36883), excluding $0.00 ties and ...
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
@@ -15428,7 +15582,7 @@ class AsyncResponseOperationsMixin:
             cursor: Opaque cursor from previous response's next_cursor. Encodes the first-page as_of timestamp, normalized effective filters, ranking and aggregate collection ...
             category: Filter by market category (case-insensitive). A canonical bucket name (e.g. Basketball) matches every provider member that folds into it (NBA, WNBA, NCAAB); a ...
             platform: Filter by source platform. all is a request-side no-op.
-            min_grade: Minimum latest trader grade included in the flow. Default B means S/A/B only; unranked traders are excluded.
+            min_grade: Minimum latest trader grade included in the flow. Default A means S and A only (#36564, #36883); pass B for S/A/B; unranked traders are excluded.
             direction: Optional post-aggregate flow direction filter.
             condition_id: Only this market's flow: an exact raw provider condition_id. Cannot be combined with event_slug (400). An unknown market returns an empty list.
             event_slug: Only the markets of one game: every market of the game behind this event slug, the moneyline, spreads, totals and props, as GET ...
@@ -15507,17 +15661,17 @@ class AsyncResponseOperationsMixin:
 
         ``GET /api/v1/market/{condition_id}/holders`` (operationId ``getMarketHolders``).
 
-        The graded holder roster of one market, the roster a Pick of the Day draws its holder
-        list from, for any Polymarket market: every S/A/B wallet with open shares on either
-        outcome, from a complete provider holder scan, each with its net shares, their value
-        (Polymarket's own currentValue for the leg, ...
+        The graded holder roster of one market, for any Polymarket market: every S/A/B wallet
+        with open shares on either outcome, from a complete provider holder scan, each with its
+        net shares, their value (Polymarket's own currentValue for the leg, scaled to the net
+        shares for a wallet holding both ...
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
 
         Query parameters:
             outcome: Keep holders netting one side. `all` (default) lists both.
-            min_grade: Narrow within the graded cohort: `S` keeps S, `A` keeps S and A, `B` (default) keeps S, A and B. `C`, `D` and `F` are rejected with 400: the route lists the ...
+            min_grade: Narrow within the graded cohort: `S` keeps S, `A` (default) keeps S and A, the graded money, `B` keeps S, A and B. The default was `B` until #36945 (November ...
             limit: Maximum holders per page. Out-of-range values are clamped to 1..100.
             cursor: Opaque pagination cursor from the previous response's next_cursor. New cursors carry an absolute next offset bound to normalized condition_id, outcome and ...
             as_of: kickoff: the roster as it stood at the game's kickoff, for a sports or esports game moneyline (#34064). Omit it for the current roster; any other value is 400 ...
@@ -15598,9 +15752,9 @@ class AsyncResponseOperationsMixin:
         ``GET /api/v1/market/{condition_id}/flow`` (operationId ``getMarketFlow``).
 
         Canonical since #16312; GET /api/v1/market/{condition_id}/intel is its deprecated alias
-        and serves the same body under object market_intel. One market's flow and top positions:
-        the signed flow of every tracked large trade in the window (net_flow_usd and its YES or
-        NO direction), the large-trade ...
+        and serves the same body under object market_intel. One market's S and A graded flow and
+        top positions (#36883): the signed flow of S and A large trades in the window
+        (net_flow_usd and its YES, NO or NEUTRAL ...
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
@@ -15732,9 +15886,9 @@ class AsyncResponseOperationsMixin:
         ``GET /api/v1/market/{condition_id}/snapshot`` (operationId ``getMarketSnapshot``).
 
         Provider-first market card snapshot with canonical identity, outcome labels, cached top-
-        of-book when available, liquidity, live sports context, and explicit
-        freshness/unavailable states. The first read of an open market no reader holds answers
-        top_of_book reason cache_miss and starts its live book: ...
+        of-book when available, liquidity, live sports context, Polymarket's clarifications of
+        how the market settles (quoted unedited, from a mirror of Gamma GET /market-
+        clarifications refreshed every minute), and ...
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
@@ -16381,7 +16535,7 @@ class AsyncResponseOperationsMixin:
         protocol_version: Literal["v1", "v2"] | None = None,
         limit: int | None = None,
         cursor: str | None = None,
-        expand: list[Literal["sharp_money", "quotes", "trading_terms"]] | None = None,
+        expand: list[Literal["sharp_money", "quotes", "trading_terms", "description"]] | None = None,
         if_none_match: None = None,
     ) -> ApiResponse[ListGameMarketsResponse]: ...
 
@@ -16395,7 +16549,7 @@ class AsyncResponseOperationsMixin:
         protocol_version: Literal["v1", "v2"] | None = None,
         limit: int | None = None,
         cursor: str | None = None,
-        expand: list[Literal["sharp_money", "quotes", "trading_terms"]] | None = None,
+        expand: list[Literal["sharp_money", "quotes", "trading_terms", "description"]] | None = None,
         if_none_match: str | None,
     ) -> ApiResponse[ListGameMarketsResponse] | ApiResponse[NotModifiedResponse]: ...
 
@@ -16408,7 +16562,7 @@ class AsyncResponseOperationsMixin:
         protocol_version: Literal["v1", "v2"] | None = None,
         limit: int | None = None,
         cursor: str | None = None,
-        expand: list[Literal["sharp_money", "quotes", "trading_terms"]] | None = None,
+        expand: list[Literal["sharp_money", "quotes", "trading_terms", "description"]] | None = None,
         if_none_match: str | None = None,
     ) -> ApiResponse[ListGameMarketsResponse] | ApiResponse[NotModifiedResponse]:
         """List a game's markets.
@@ -16429,7 +16583,7 @@ class AsyncResponseOperationsMixin:
             protocol_version: v1 keeps the markets that trade on Polymarket's CTF exchanges, v2 the ones on Protocol V2 (ExchangeV3), each row's protocol_version. Omitted keeps both. Any ...
             limit: Page size. Out-of-range values are clamped to 1..100.
             cursor: Opaque gmk_v1_ cursor from next_cursor, sent with the same filters. It pins the page position (sports_market_type, line, condition_id), not a snapshot. A ...
-            expand: sharp_money adds each row's sharp_money: the game page's per-line split, side USD and S, A and B wallet counts per outcome. One read for the event whatever the ...
+            expand: sharp_money adds each row's sharp_money: the game page's per-line split, side USD from S and A grade wallets and S, A and B wallet counts per outcome. One read ...
         """
         result: ApiResponse[ListGameMarketsResponse] | ApiResponse[NotModifiedResponse] = await self._call("listGameMarkets", path_params={"event_slug": event_slug}, query={"sports_market_type": sports_market_type, "status": status, "protocol_version": protocol_version, "limit": limit, "cursor": cursor, "expand": expand}, if_none_match=if_none_match)
         return result
@@ -16460,10 +16614,10 @@ class AsyncResponseOperationsMixin:
 
         ``GET /api/v1/games/{event_slug}/sharp-money`` (operationId ``getGameSharpMoney``).
 
-        Where the graded money sits on a whole game, in one read: the S, A and B grade wallets'
-        USD on each outcome (home, away and, for a 1X2 game, draw) summed across the game's
-        markets, each outcome's integer share, the leader and wallet counts by grade, with the
-        backend's verdict on the split. It is ...
+        Where the graded money sits on a whole game, in one read: the S and A grade wallets' USD
+        on each outcome (home, away and, for a 1X2 game, draw) summed across the game's markets,
+        each outcome's integer share, the leader and wallet counts by grade, with the backend's
+        verdict on the split. wallets.b ...
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
@@ -16527,9 +16681,9 @@ class AsyncResponseOperationsMixin:
         ``GET /api/v1/games/{event_slug}/holders`` (operationId ``getGameHolders``).
 
         The S, A and B graded holders of up to 25 markets of one game in one call. Each item is
-        GET /api/v1/market/{condition_id}/holders for one market, unfiltered and cut to limit,
-        with the same market, scan and totals beside it. Pass condition_ids from GET
-        /api/v1/games/{event_slug}/markets; a market ...
+        GET /api/v1/market/{condition_id}/holders for one market with min_grade=B, S, A and B,
+        cut to limit, with the same market, scan and totals beside it; the totals count S and A
+        wallets, the graded money (#36945). ...
 
         Query parameters:
             condition_ids: Required. 1 to 25 condition_id values of this game's markets, comma-separated. The key may also repeat (condition_ids=a&condition_ids=b). A raw provider condition_id or ...
@@ -17068,10 +17222,10 @@ class AsyncResponseOperationsMixin:
 
         ``GET /api/v1/reports/resolutions`` (operationId ``getResolutionReport``).
 
-        One UTC day's resolved markets: how often the side the profitable (S, A and B grade)
-        wallets held won, beside how often every qualifying wallet's side won, one vote each.
-        `markets` lists each market they held a position in, with the consensus side, its
-        confidence, and the full roster of wallets, ...
+        One UTC day's resolved markets: how often the side the profitable wallets bought won,
+        beside how often every qualifying wallet's side won, one vote each. `scored_grades`
+        names their grades: S and A from 2026-11-24, S, A and B before; an earlier day keeps the
+        wallets it was published with. From ...
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
@@ -17228,9 +17382,9 @@ class AsyncResponseOperationsMixin:
         ``GET /api/v1/me`` (operationId ``getAccountIdentity``).
 
         Returns caller-owned account and credential IDs, credential validity, paid-data
-        entitlement and approved scopes. Null scopes mean full legacy developer-key access.
-        Valid credentials can use this control-plane diagnostic path after paid access lapses;
-        data routes still require active paid access. ...
+        entitlement, the plan (pro or max, null while paid access is lapsed) and approved
+        scopes. Read GET /api/v1/usage for the plan's per-minute rate limit and monthly quota
+        (#37127). Null scopes mean full legacy ...
         """
         result: ApiResponse[AccountIdentity] = await self._call("getAccountIdentity", path_params={}, query={})
         return result
@@ -17658,8 +17812,8 @@ class AsyncResponseOperationsMixin:
 
         Max-only canonical Edge Hunter API with board, signals and observations views. An active
         Pro credential receives 403 forbidden with reason max_plan_required. Default board
-        admission and ordering remain compatible: B grade floor, 30-row cap, 48-hour kickoff
-        horizon, full Max projection and both ...
+        admission and ordering remain compatible: A grade floor (B aliases A), 30-row cap,
+        48-hour kickoff horizon, full Max projection ...
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
@@ -17670,7 +17824,7 @@ class AsyncResponseOperationsMixin:
             cohort: Required for view=observations; wider_holder, in_play or emerging_pile. Rejected for board and signals. wider_holder covers pregame markets that view=signals ...
             admission: Opt-in admission rule for view=observations with cohort=wider_holder; rejected for every other view and cohort. most_held_48h returns the most-held selection ...
             place_exits_since: view=observations with cohort=wider_holder and an admission only; rejected otherwise. An RFC 3339 time within the last 48 hours: the response adds place_exits, ...
-            min_grade: Board and signals: S, A or B, default B. Requires a piled-side holder at the selected grade floor or better, without removing other holders. Rejected for ...
+            min_grade: Board and signals: S or A (default A; B is accepted as a legacy alias for A and normalized to A in board.min_grade, cursors and ETags). Requires a piled-side ...
             limit: Board row cap defaults to 30 and clamps integer values to 1..30; total counts selected admitted rows before the cap. Signals and observations page size ...
             cursor: Opaque canonical Edge Hunter cursor from next_cursor. Bound to view, every normalized selection axis, grade/horizon where applicable, source snapshot and ...
             horizon_hours: Kickoff window for board (default 48) or signals (default 12). Integer values clamp to 1..48. Rejected for observations, whose pre-game universe is fixed at 48 ...

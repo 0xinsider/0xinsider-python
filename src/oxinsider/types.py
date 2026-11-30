@@ -120,6 +120,8 @@ __all__ = [
     "EdgeHunterSelection",
     "EdgeHunterSignal",
     "EdgeHunterSignalsResponse",
+    "EdgeHunterSignalsResponseMeta",
+    "EdgeHunterSignalsResponseMetaCategorySkillStatusCounts",
     "EdgeHunterSportFunnelReport",
     "EventReplayEvent",
     "EventReplayEventPayload",
@@ -131,6 +133,7 @@ __all__ = [
     "EventReplayMetaRetention",
     "EventReplaySource",
     "ExactDecimal",
+    "ExecutionModeKind",
     "ExploreEntry",
     "ExploreFacetValue",
     "ExploreFacets",
@@ -160,6 +163,15 @@ __all__ = [
     "FairPriceQuote",
     "FairPriceQuoteBookDepthWithin2c1",
     "FairPriceThresholds",
+    "FeeQuote",
+    "FeeQuoteAllInPrice1",
+    "FeeQuoteFeeSchedule",
+    "FeeQuoteOutcome",
+    "FeeQuotePrice1",
+    "FeeQuoteWallet1",
+    "FeeQuoteWallet1MakerTier",
+    "FeeQuoteWallet1MakerTierNext1",
+    "FeeQuoteWallet1TakerTier",
     "FreshnessFailure",
     "Game",
     "GameCompetitor",
@@ -183,6 +195,7 @@ __all__ = [
     "GameSharpMoneyAtKickoff1",
     "GameSharpMoneyAtKickoff1OutcomesItem",
     "GameSharpMoneyOutcomesItem",
+    "GameSharpMoneyOutcomesItemWallets",
     "GameSharpMoneySinceStart1",
     "GameSharpMoneySinceStart1OutcomesItem",
     "GameSharpMoneyVerdict",
@@ -208,6 +221,7 @@ __all__ = [
     "GetCoverageResponse",
     "GetEventReplaySinceResponse",
     "GetFairPriceResponse",
+    "GetFeeQuoteResponse",
     "GetGameHoldersResponse",
     "GetGameResponse",
     "GetGameSharpMoneyResponse",
@@ -232,6 +246,7 @@ __all__ = [
     "GetPickOfTheDayResponseData3",
     "GetPickOfTheDayResponseData3LockedPicksItem",
     "GetPickOfTheDayResponseData3PicksItem",
+    "GetPickOfTheDayResponseData3PicksItemAfterReleaseSummary",
     "GetPickOfTheDayResponseData3ProofPendingPicksItem",
     "GetPickOfTheDayResponseData3ScheduledPicksItem",
     "GetPickOfTheDayStatsResponse",
@@ -288,8 +303,10 @@ __all__ = [
     "LeaderboardLeagues",
     "LeaderboardLeaguesLeaguesItem",
     "LeaderboardPriceEdge",
+    "LeaderboardResponseMeta",
     "LeaderboardSummary",
     "LeaderboardSummaryByGrade",
+    "LeaderboardWindowVolume",
     "ListCategoryLeadersResponse",
     "ListGameMarketsResponse",
     "ListGameMarketsResponseDataItem",
@@ -302,7 +319,9 @@ __all__ = [
     "ListGameMarketsResponseDataItemTradingTermsFeeSchedule1",
     "ListGameMarketsResponseDataItemTradingTermsRewardAllocationsItem",
     "ListGameMarketsResponseDataItemTradingTermsTrading",
+    "ListGameMarketsResponseDataItemVolume1",
     "ListGameMarketsResponseFamiliesItem",
+    "ListGameMarketsResponseFamiliesItemVolume1",
     "ListGameTradesResponse",
     "ListGamesResponse",
     "ListLargePositionsResponse",
@@ -363,6 +382,7 @@ __all__ = [
     "MarketSettledDataSettlement",
     "MarketSettledEvent",
     "MarketSnapshot",
+    "MarketSnapshotClarificationsItem",
     "MarketSnapshotFreshness",
     "MarketSnapshotLiquidity",
     "MarketSnapshotMarket",
@@ -465,7 +485,6 @@ __all__ = [
     "ResolutionReportMarketsItemTradersItem",
     "ResolutionReportTimeBasisCounts1",
     "ResponseMeta",
-    "ResponseMetaCategorySkillStatusCounts",
     "ScheduledPickSlot",
     "ScoreCell",
     "ScoreFormat",
@@ -516,6 +535,7 @@ __all__ = [
     "TraderEntryPriceCoverage",
     "TraderEntryPriceUnbucketed",
     "TraderEsportsGameRecord",
+    "TraderExecutionMode",
     "TraderExportArtifactManifest",
     "TraderExportCategoryWatermark",
     "TraderExportGeneration",
@@ -534,6 +554,7 @@ __all__ = [
     "TraderPnl",
     "TraderPnlExact",
     "TraderPnlInScope",
+    "TraderPregamePriceEdge",
     "TraderPriceEdge",
     "TraderQuantMetrics",
     "TraderRiskMetrics",
@@ -641,51 +662,6 @@ class ResponseMeta(_ResponseMetaRequired, total=False):
     # cannot be established (an entry stored before its cache carried a computed instant). Never a placeholder: an
     # ...
     cache_age_s: int
-    # Committed PostgreSQL-owned leaderboard generation for the returned rows and cursor. Present on GET
-    # /api/v1/leaderboard; omitted on endpoints that do not read this ranking.
-    ranking_generation: int
-    # Authoritative RFC3339 timestamp from cache_generations.updated_at for ranking_generation. It is read in the
-    # same repeatable-read snapshot as the leaderboard rows and is not request time, cache write time, or row ...
-    ranking_as_of: str
-    # GET /api/v1/leaderboard only. The cursor's ranking_generation, set when this page continued a cursor from an
-    # earlier ranking that moved under it: the rows follow the cursor's boundary in the ranking named by ...
-    continued_from_generation: int
-    # Directional evidence provenance for Edge Hunter signals collections. The default board carries this
-    # provenance in data.directional_source and omits this optional meta field.
-    directional_source: Literal["live", "degraded"] | str
-    # Ranking evidence provenance for Edge Hunter signals collections. The default board carries this
-    # clock/provenance in data.ranking_source and omits this optional meta field.
-    ranking_source: Literal["live", "db_only"] | str
-    # Whole filtered snapshot category-evidence status before pagination. Operational live always remains partial
-    # source coverage.
-    category_skill_source: Literal["live", "partial", "degraded", "unavailable"] | str
-    category_skill_model_version: str
-    category_skill_taxonomy_version: str
-    category_skill_platform: Literal["polymarket"]
-    category_skill_scope: Literal["observed_goldsky_primary_taker_fill"]
-    category_skill_source_coverage: Literal["partial_whale_threshold_fills", "graded_wallet_fills"] | str
-    # Format: date-time.
-    category_skill_observation_started_at: str
-    # Whole-model operational readiness captured with the category model snapshot. Present on category-enriched
-    # responses even when the filtered signal list is empty. When true, category_skill_source is degraded and Edge
-    # ...
-    category_skill_model_operationally_degraded: bool
-    category_skill_status_counts: ResponseMetaCategorySkillStatusCounts
-    # SHA-256 of the funded signal membership/order/rank/cursor vector immediately before category-skill
-    # enrichment. Edge Hunter signals view only.
-    category_skill_base_payload_hash: str
-    # Independent SHA-256 recomputation over the same base fields immediately after category-skill enrichment.
-    # Equality with category_skill_base_payload_hash proves category-skill enrichment did not change funded
-    # inputs. Edge ...
-    category_skill_enriched_base_payload_hash: str
-
-
-class ResponseMetaCategorySkillStatusCounts(TypedDict):
-    live: int
-    insufficient: int
-    stale: int
-    unknown: int
-    degraded: int
 
 
 class RegisterAgentResponse(TypedDict):
@@ -791,8 +767,10 @@ class Trader(_TraderRequired, total=False):
     # When 0xinsider last completed a sync of the wallet (traders.last_synced), dated by the sync data_quality
     # group. Not when the wallet traded: read last_active for that. Format: date-time.
     synced_at: str
-    # synced, unknown, or pending.
-    sync_status: str
+    # Where 0xinsider's sync of the wallet stands: pending (tracked, waiting for its first or next sync), syncing
+    # (a sync is running now), synced (the last sync completed), failed (the last sync failed; it is retried
+    # later), ...
+    sync_status: Literal["pending", "syncing", "synced", "failed", "permanently_failed", "unknown"] | str
     # Field-level trust metadata. Present only when expand=trust or expand[]=trust is requested.
     trust: TraderTrust
     # Current evidence for observed and known categories (expand=categories or expand[]=categories). Omitted
@@ -804,6 +782,10 @@ class Trader(_TraderRequired, total=False):
     # every read of a wallet with at least one settled sports or esports market of $20 or more at a known entry
     # price; ...
     price_edge: TraderPriceEdge
+    # Additive (#37253): deterministic execution-mode classification over the wallet's settled sports and esports
+    # $20+ sample markets (pregame_directional, in_play, two_sided, endgame_harvester, or mixed). Present once the
+    # ...
+    execution_mode: TraderExecutionMode
     # The profile's strategy measures over the wallet's sports and esports markets: P&L and win rate by UTC hour,
     # hold-time and first-trade-hour bands, position sizes with category concentration, and entry-price buckets
     # ...
@@ -930,6 +912,13 @@ class TraderPnlInScope(_TraderPnlInScopeRequired, total=False):
     part of any published neg-risk conversion correction; sports_esports_split_v1, used until both of
     the wallet's category figures are confirmed, is Polymarket's published wallet-wide realized P&L
     (with any ..."""
+    # Additive (#37253): USD deployed into sports and esports positions (trader_product_scope_records.cost_basis),
+    # truncated to 2 decimal places when positive. Omitted when zero, on cached bodies written before this field,
+    # ...
+    cost_basis: float
+    # Additive (#37253): return on sports and esports capital, realized_pnl divided by cost_basis, truncated to 4
+    # decimal places when cost_basis is positive and realized_pnl is present. Omitted otherwise.
+    roi: float
     # Additive (since 2026-11-11, #34333): sports and esports markets the wallet closed with a profit or a loss,
     # the divisor of win_rate. A market that closed at zero P&L is in neither count, so it can be below ...
     markets_decided: int
@@ -1251,6 +1240,69 @@ class TraderPriceEdge(_TraderPriceEdgeRequired, total=False):
     # The mean edge of every ranked wallet that traded in the last 180 days, the value shrunk_edge is pulled
     # toward. Present only with shrunk_edge.
     field_average: float
+    # Additive (#37253): pre-kickoff subset of the wallet's settled sports and esports $20+ price-edge sample,
+    # restricted to markets whose last fill preceded kickoff (markets.game_start_time). Omitted when the wallet
+    # has 0 ...
+    pregame: TraderPregamePriceEdge
+
+
+class _TraderPregamePriceEdgeRequired(TypedDict):
+    # Settled pre-kickoff sports and esports $20+ markets at a known entry price.
+    markets: int
+    # Share of those pre-kickoff markets whose bought side won, 0-1.
+    hit_rate: float
+    # Mean entry price paid across those pre-kickoff markets, 0-1.
+    avg_price: float
+    # Pre-kickoff hit_rate minus avg_price, full precision, before shrinkage.
+    edge: float
+    # Pre-kickoff edge pulled toward 0.0 by sample size: (markets / (markets + 30)) * edge.
+    shrunk_edge: float
+    # Whether the pre-kickoff edge clears PriceEdge's sample bar. ranked: at least 30 pre-kickoff priced settled
+    # markets, with the share of decided ones won at settlement within 10 percentage points of the pre-kickoff
+    # sample ...
+    status: Literal["ranked", "too_few_markets", "sample_mismatch"] | str
+
+
+class TraderPregamePriceEdge(_TraderPregamePriceEdgeRequired, total=False):
+    """Pre-kickoff settled sports and esports price-edge sample (#37253): how often the side a wallet
+    bought won minus the average price paid, over settled $20+ sports and esports markets in buckets of
+    at least 5 samples whose last fill preceded kickoff (trader_category_bucket_stats.pregame_*,
+    #36825). Probabilities throughout: edge 0.012 is 1.2 percentage points."""
+    # Realized P&L in USD across the wallet's pre-kickoff $20+ settled sample markets, truncated to 2 decimal
+    # places.
+    realized_pnl: float
+
+
+class _TraderExecutionModeRequired(TypedDict):
+    mode: ExecutionModeKind
+    # Settled sports and esports $20+ sample markets backing this classification.
+    resolved_markets: int
+    # Resolved sample markets where the wallet bought shares on both outcomes.
+    two_sided_markets: int
+    # two_sided_markets divided by resolved_markets, truncated to 4 decimal places.
+    two_sided_share: float
+    # One-sided calibration sample markets whose last fill preceded kickoff.
+    pregame_markets: int
+    # One-sided calibration sample markets traded at or after kickoff (or without a kickoff timestamp).
+    in_play_markets: int
+
+
+class TraderExecutionMode(_TraderExecutionModeRequired, total=False):
+    """Execution-mode summary over a wallet's settled sports and esports $20+ sample markets (#37253),
+    separating pre-kickoff directional forecasters from live reactive traders, two-sided spread traders,
+    and high-probability endgame harvesters. Present from 5 resolved sample markets."""
+    # pregame_markets divided by one-sided calibration sample markets, truncated to 4 decimal places. Omitted when
+    # the wallet has 0 one-sided calibration markets.
+    pregame_share: float
+    # Mean entry price across one-sided sports and esports calibration sample markets, truncated to 4 decimal
+    # places. Omitted when the wallet has 0 one-sided calibration markets.
+    avg_entry_price: float
+
+
+# Deterministic execution-mode label (#37253). Evaluated in order over at least 5 resolved sports and esports $20+
+# sample markets: two_sided when two_sided_share >= 0.50; else endgame_harvester when avg_entry_price >= 0.93 with
+# at least 5 one-sided calibration markets; else pregame_directional when ...
+ExecutionModeKind = Union[Literal["pregame_directional", "in_play", "two_sided", "endgame_harvester", "mixed"], str]
 
 
 class TraderBreakdowns(TypedDict):
@@ -1835,9 +1887,9 @@ class ApiErrorBody(_ApiErrorBodyRequired, total=False):
     # code=rate_limited including reason=monthly_quota_exceeded, code=rate_limit_unavailable, ...
     retry_at: str
     freshness: FreshnessFailure
-    # Where a person clears this 402 (#32592): pays the overdue invoice (reason payment_overdue) or reactivates
-    # the plan (reason subscription_inactive). Present on every 402 subscription_required, omitted on every other
-    # ...
+    # Where a person clears this 402 (#32592): pays the overdue invoice (reason payment_overdue) or subscribes or
+    # reactivates Pro or Max (reason subscription_inactive). Present on every 402 subscription_required, omitted
+    # on ...
     billing_url: str
     # ADDITIVE (#7209). The specific, actionable cause behind `code`, when there is one more specific than the
     # code itself. `code` keeps its published values, so existing clients are unaffected; new clients branch on
@@ -2220,7 +2272,8 @@ class FairPriceFee(TypedDict):
     """The taker fee a buy at quote.best_ask pays: fee per share = rate x (p x (1 - p))^exponent, with p
     the ask."""
     # observed: the market's own Gamma fee curve. disabled: the market's Gamma record says it charges no fee.
-    # assumed: no record in hand, so the 0.05 sports rate Polymarket's fee page documents, exponent 1.
+    # assumed: no record in hand, so the 0.05 sports rate Polymarket's fee page documents, exponent 1. The first
+    # read of ...
     basis: Literal["observed", "disabled", "assumed"] | str
     # The taker fee rate; 0 when basis is disabled.
     rate: float
@@ -2269,6 +2322,186 @@ class FairPriceThresholds(TypedDict):
     min_book_usd_within_2c: float
     # The oldest book that still prices, in seconds: 60.
     max_quote_age_seconds: int
+
+
+class GetFeeQuoteResponse(TypedDict):
+    object: Literal["fee_quote"]
+    data: FeeQuote
+    meta: ResponseMeta
+
+
+class FeeQuote(TypedDict):
+    """One order's Polymarket fee before and after the wallet's rebate tier."""
+    # Per share: a buy's cost (price plus the fee, or less a maker's rebate), a sell's proceeds (price less the
+    # fee, or plus a maker's rebate). Null when the quote is not ok.
+    all_in_price: FeeQuoteAllInPrice1 | None
+    # When this answer was read. Format: date-time.
+    as_of: str
+    # The market's condition id.
+    condition_id: str
+    # The market's own event: the game's slug, or a child event's.
+    event_slug: str
+    # The taker fee the fill generates, USD: fee_usd for a taker, and the base of a maker's rebate.
+    fee_generated_usd: float | None
+    # The fee the order pays per share: the taker fee, 0 for a maker.
+    fee_per_share: float | None
+    fee_schedule: FeeQuoteFeeSchedule
+    # The fee the order pays before any rebate, USD: shares x fee_per_share, unrounded.
+    fee_usd: float | None
+    # The outcome's handicap on a spread, the total on a total.
+    line: float | None
+    # moneyline, spread or total; null for another market type.
+    market_type: Literal["moneyline", "spread", "total"] | str | None
+    # fee_usd - rebate_usd (negative for a maker's rebate); null when rebate_usd is.
+    net_fee_usd: float | None
+    # The order's size in USD before the fee: as sent, or shares x price.
+    notional_usd: float | None
+    outcome: FeeQuoteOutcome
+    # Null when the quote is not ok.
+    price: FeeQuotePrice1 | None
+    # v1 (CTF) or v2 (Protocol V2), read from the condition id; the fee formula is the same on both.
+    protocol_version: Literal["v1", "v2"] | str
+    # The rebate the wallet's tier earns on this order, USD: the taker tier's share of fee_usd, or the maker
+    # tier's of fee_generated_usd. Null without a wallet or when its tier is unavailable.
+    rebate_usd: float | None
+    # taker (pays the fee) or maker (pays none, and may earn a maker rebate), as sent; taker by default.
+    role: Literal["taker", "maker"] | str
+    # The Polymarket fee and rebate rules the figures apply.
+    rules_version: str
+    # The order's size in shares: as sent, or notional_usd / price.
+    shares: float | None
+    # buy or sell, as sent; buy by default.
+    side: Literal["buy", "sell"] | str
+    # ok: every figure the inputs allow is served. closed: the market closed or resolved, nothing to trade.
+    # unavailable: no figure; unavailable_reason says why.
+    status: Literal["ok", "closed", "unavailable"] | str
+    # The provider's per-market display name.
+    title: str | None
+    # Set exactly when status is unavailable. fee_schedule_unavailable: no Gamma fee record for the market is in
+    # hand, and the quote never assumes a rate. The first quote of a market not read lately starts its Gamma fee
+    # read ...
+    unavailable_reason: Literal["fee_schedule_unavailable", "cache_miss", "cache_unavailable", "stream_capacity", "no_orderbook", "missing_provider_token_id", "one_sided_book", "empty_book"] | str | None
+    # The wallet's taker and maker rebate tiers, read from Polymarket; set when wallet was sent, null otherwise.
+    # The address is not echoed.
+    wallet: FeeQuoteWallet1 | None
+    # The weighted volume the fill adds toward the role's tier, USD; 0 on a fee-free market, null for a taker
+    # sell.
+    weighted_volume: float | None
+
+
+class FeeQuoteAllInPrice1(TypedDict):
+    # Per share before any rebate: a buy's cost, a sell's proceeds.
+    gross: float
+    # Per share after the wallet's rebate; null without a wallet tier.
+    net: float | None
+
+
+class FeeQuoteFeeSchedule(TypedDict):
+    # observed: the market's own Gamma fee curve. disabled: the market charges no fee. assumed: no record in hand;
+    # the quote is then unavailable with fee_schedule_unavailable, and a quote 1 to 2 seconds later usually
+    # answers.
+    basis: Literal["observed", "disabled", "assumed"] | str
+    # The curve's exponent: fee per share = rate x (p x (1 - p))^exponent. Null when basis is assumed.
+    exponent: float | None
+    # Whether the market charges a taker fee.
+    fees_enabled: bool | None
+    # When the Gamma record was read; null when basis is assumed. Format: date-time.
+    observed_at: str | None
+    # The taker fee rate; null when basis is assumed.
+    rate: float | None
+
+
+class FeeQuoteOutcome(TypedDict):
+    # The provider's outcome index, 0 or 1.
+    index: int
+    # The provider's label: Commanders, Over, or Yes on a 1X2 leg.
+    label: str | None
+
+
+class FeeQuotePrice1(TypedDict):
+    # For a book price: seconds since the book was last confirmed current (/fair-price's
+    # quote.confirmed_age_seconds). Null for request.
+    confirmed_age_seconds: float | None
+    # For a book price: when the bid or ask last changed. Null for request. Format: date-time.
+    observed_at: str | None
+    # request: the caller's price. best_ask: a taker buy's or a maker sell's default. best_bid: a taker sell's or
+    # a maker buy's default.
+    source: Literal["request", "best_ask", "best_bid"] | str
+    # The fill price the figures use, 0 to 1.
+    value: float
+
+
+class FeeQuoteWallet1(TypedDict):
+    maker_tier: FeeQuoteWallet1MakerTier
+    taker_tier: FeeQuoteWallet1TakerTier
+
+
+class FeeQuoteWallet1MakerTier(TypedDict):
+    # None under tier 1, else Tier 1 ... Tier 4; null for a tier number the table does not hold.
+    name: str | None
+    # The next maker tier up and what reaching it takes; null above Tier 4, or when unavailable.
+    next: FeeQuoteWallet1MakerTierNext1 | None
+    # When the tier was read from Polymarket. Format: date-time.
+    observed_at: str | None
+    # The wallet's own share of wv_30d.
+    own_wv_30d: float | None
+    # rebate_bps / 10,000.
+    rebate: float | None
+    # The share of the taker fee each maker fill generates, in basis points, as Polymarket reports it (a campaign
+    # can replace the standard rate).
+    rebate_bps: int | None
+    # The UTC day whose fills this tier pays; null with no snapshot row.
+    snapshot_date: str | None
+    # ok, or unavailable when the tier was not read: unavailable_reason says why.
+    status: Literal["ok", "unavailable"] | str
+    # Polymarket's maker tier, 0 to 4.
+    tier: int | None
+    # Set exactly when status is unavailable: pending (the lookup is still running; quote again in 1 to 2
+    # seconds), rate_limited (lookups are at their limit; quote again in a few seconds), provider_timeout or
+    # provider_error.
+    unavailable_reason: Literal["provider_timeout", "provider_error", "pending", "rate_limited"] | str | None
+    # 30-day maker weighted volume pooled across the wallet's maker link group, USD.
+    wv_30d: float | None
+
+
+class FeeQuoteWallet1MakerTierNext1(TypedDict):
+    """The next tier up and what reaching it takes."""
+    # The taker fees that weighted volume takes at this market's rate (each fee dollar is 1 / rate of weighted
+    # volume on the documented curve); null on a fee-free market or another curve.
+    fees_needed_at_this_rate: float | None
+    # The next tier's name.
+    name: str
+    # 30-day weighted volume the tier needs, USD.
+    wv_30d_needed: float
+    # wv_30d_needed less the wallet's wv_30d, never below 0.
+    wv_remaining: float
+
+
+class FeeQuoteWallet1TakerTier(TypedDict):
+    # Polymarket's tier_name, verbatim: Tier 0, Gold ... Onyx.
+    name: str | None
+    # The next tier up and what reaching it takes; null above Onyx, for an unrecognized name, or when unavailable.
+    next: FeeQuoteWallet1MakerTierNext1 | None
+    # When the tier was read from Polymarket. Format: date-time.
+    observed_at: str | None
+    # The share of the taker fee returned: the tier's row, 0 for tier 0 or a retired name, null for an
+    # unrecognized one.
+    rebate: float | None
+    # current: Gold to Onyx, the table's rebate. none: Tier 0, no rebate. retired: a name the November 20, 2026
+    # change retired (Bronze, Silver) that an older daily snapshot can still return, no rebate. unrecognized: a
+    # name ...
+    rule: Literal["current", "none", "retired", "unrecognized"] | str | None
+    # ok, or unavailable when the tier was not read: unavailable_reason says why.
+    status: Literal["ok", "unavailable"] | str
+    # Polymarket's tier number; 0 under the first tier or for an unknown address.
+    tier: int | None
+    # Set exactly when status is unavailable: pending (the lookup is still running; quote again in 1 to 2
+    # seconds), rate_limited (lookups are at their limit; quote again in a few seconds), provider_timeout or
+    # provider_error.
+    unavailable_reason: Literal["provider_timeout", "provider_error", "pending", "rate_limited"] | str | None
+    # 30-day taker weighted volume, USD, as Polymarket reports it. The tier is the one that pays even when this
+    # sits off its threshold.
+    wv_30d: float | None
 
 
 class _ListPositionsResponseRequired(TypedDict):
@@ -2880,7 +3113,7 @@ class _ListLeaderboardResponseRequired(TypedDict):
     object: Literal["list"]
     data: list[LeaderboardEntry]
     has_more: bool
-    meta: ResponseMeta
+    meta: LeaderboardResponseMeta
 
 
 class ListLeaderboardResponse(_ListLeaderboardResponseRequired, total=False):
@@ -2944,6 +3177,10 @@ class LeaderboardEntry(_LeaderboardEntryRequired, total=False):
     # from 5 decided markets (in_scope.markets_decided), not_enough_data below, the floor the 0xinsider
     # leaderboard ...
     win_rate_status: Literal["measured", "not_enough_data"] | str
+    # Additive (since 2026-11-25, #36706): the wallet's sports and esports volume over the request's window, the
+    # value a sort=volume&window= page is ordered by. Sent on every entry of a page with window, and only there.
+    # Until ...
+    window_volume: LeaderboardWindowVolume
 
 
 class _LeaderboardPriceEdgeRequired(TypedDict):
@@ -2970,6 +3207,49 @@ class LeaderboardPriceEdge(_LeaderboardPriceEdgeRequired, total=False):
     # record shows more profit than Polymarket reports for it, so some losing markets are likely missing. Omitted
     # when ...
     hold: Literal["record_incomplete"]
+
+
+_LeaderboardWindowVolumeFields = TypedDict("_LeaderboardWindowVolumeFields", {
+    # USD volume over the UTC days from to to, to the cent. 0 for a wallet with no sports or esports fill in them.
+    "volume": "float",
+    # The window's first UTC day. Format: date.
+    "from": "str",
+    # The window's last UTC day, today: counted up to the row's latest refresh, so a partial day. Format: date.
+    "to": "str",
+}, total=True)
+
+class LeaderboardWindowVolume(_LeaderboardWindowVolumeFields):
+    """Sports and esports volume over a window of UTC days (#36706), on the basis of the lifetime volume
+    sort=volume orders by and GET /api/v1/trader/{address} serves as stats.total_volume: shares times
+    price of the wallet's fills, fees excluded."""
+
+
+class _LeaderboardResponseMetaRequired(TypedDict):
+    # Unique request ID (req_ prefix). The same value as the X-Request-Id response header, the request's usage
+    # accounting row and its log lines.
+    request_id: str
+    cached: bool
+    # Advisory request weight (relative compute cost). 1 for simple reads; higher for heavier endpoints. Not a
+    # credit/price.
+    cost: int
+
+
+class LeaderboardResponseMeta(_LeaderboardResponseMetaRequired, total=False):
+    """meta on GET /api/v1/leaderboard: the ResponseMeta fields, then the ranking snapshot the page was
+    read from."""
+    # Cache age in seconds. Omitted when the response was not cached, and also when it was cached but its age
+    # cannot be established (an entry stored before its cache carried a computed instant). Never a placeholder: an
+    # ...
+    cache_age_s: int
+    # Committed PostgreSQL-owned leaderboard generation for the returned rows and cursor. Present on GET
+    # /api/v1/leaderboard; omitted on endpoints that do not read this ranking.
+    ranking_generation: int
+    # Authoritative RFC3339 timestamp from cache_generations.updated_at for ranking_generation. It is read in the
+    # same repeatable-read snapshot as the leaderboard rows and is not request time, cache write time, or row ...
+    ranking_as_of: str
+    # GET /api/v1/leaderboard only. The cursor's ranking_generation, set when this page continued a cursor from an
+    # earlier ranking that moved under it: the rows follow the cursor's boundary in the ranking named by ...
+    continued_from_generation: int
 
 
 class LeaderboardSummary(TypedDict):
@@ -3132,8 +3412,8 @@ class PickOfTheDay(_PickOfTheDayRequired, total=False):
     # Backend-formatted signed unit score, present exactly when unit_score is present.
     unit_score_display: str
     # Recorded sharp-money share as a 0..1 fraction. This is not a winning probability. Absent on every pick dated
-    # 2026-08-12 or later: from that date the recorded share includes B grade wallets, which this S and A
-    # projection ...
+    # 2026-08-12 or later, whose recorded share is on the pick's own grade basis (B grade wallets included until
+    # ...
     sharp_pct: float
     # Recorded market-implied probability as a 0..1 fraction when available.
     market_pct: float
@@ -3143,7 +3423,7 @@ class PickOfTheDay(_PickOfTheDayRequired, total=False):
     # Public V1 S/A wallet count on the backed side, equal to sharp_wallet_count.
     traders: int
     # Recorded aggregate backed-side position value in USD, not a live balance or entry cost. Absent on every pick
-    # dated 2026-08-12 or later: from that date the recorded value includes B grade wallets, which this S and A
+    # dated 2026-08-12 or later, whose recorded value is on the pick's own grade basis (B grade wallets included
     # ...
     backed_sharp_usd: float
     # Bounded S/A holder display projection from the recorded snapshot. Historical rows retain their recorded
@@ -3225,9 +3505,9 @@ class PickOfTheDay(_PickOfTheDayRequired, total=False):
     # the wallets the pick counts held on the backed side, on the same grade basis as backed_side_share. When the
     # ...
     sharp_positioned_usd: float
-    # Every graded wallet (S, A or B) holding the backed side when the pick was selected, listed or not: the
-    # wallets whose money backed_side_share is the share of. display_holders lists some of them, so this can
-    # exceed ...
+    # Every graded wallet holding the backed side when the pick was selected, listed or not, on the grade basis of
+    # backed_side_share (S or A; S, A or B on picks selected from 2026-08-12 until late November 2026): the
+    # wallets ...
     side_graded_wallet_count: int
     # Those wallets' gross USD on the backed side when the pick was selected, sent only beside
     # side_graded_wallet_count and only when above zero. It values every share at selection, so it can differ from
@@ -3266,6 +3546,9 @@ class PickOfTheDay(_PickOfTheDayRequired, total=False):
     # (Protocol V2). Read from the condition id, the same value GET /api/v1/markets/settled serves. On a v2 market
     # every ...
     protocol_version: Literal["v1", "v2"] | str
+    current_odds_display: str
+    current_price: float
+    share_grades: Literal["s_a", "s_a_b"] | str
 
 
 class ScheduledPickSlot(TypedDict):
@@ -3962,6 +4245,18 @@ class GetPickOfTheDayResponseData3PicksItem(_GetPickOfTheDayResponseData3PicksIt
     # (Protocol V2). Read from the condition id, the same value GET /api/v1/markets/settled serves. On a v2 market
     # every ...
     protocol_version: Literal["v1", "v2"] | str
+    after_release_summary: GetPickOfTheDayResponseData3PicksItemAfterReleaseSummary
+    current_price: float
+    entry_authorization: PotdEntryAuthorization
+    share_grades: Literal["s_a", "s_a_b"] | str
+
+
+class GetPickOfTheDayResponseData3PicksItemAfterReleaseSummary(TypedDict):
+    holders_added: int
+    holders_exited: int
+    holders_hedged: int
+    holders_reduced: int
+    holders_switched: int
 
 
 class _GetPickOfTheDayResponseData3ProofPendingPicksItemRequired(TypedDict):
@@ -4142,9 +4437,9 @@ class PickOfTheDayArchiveEntry(_PickOfTheDayArchiveEntryRequired, total=False):
     # the pick was selected, sent only beside side_graded_wallet_count and only when above zero. Not a live
     # balance or ...
     side_graded_usd: float
-    # The single-pick read's side_graded_wallet_count for the same pick: every graded wallet (S, A or B) holding
-    # the backed side when the pick was selected, listed or not. Sent on picks recorded under the current S, A and
-    # B ...
+    # The single-pick read's side_graded_wallet_count for the same pick: every graded wallet holding the backed
+    # side when the pick was selected, listed or not (S or A; S, A or B on picks selected from 2026-08-12 until
+    # late ...
     side_graded_wallet_count: int
     # The backed market's Polymarket sports market type as recorded with the pick: moneyline, spreads, totals,
     # map_handicap, both_teams_to_score and others. Present when the row's backed side is open and the market
@@ -5319,9 +5614,9 @@ class MarketSettledData(TypedDict):
     """`market_settled` data, also the MarketSettled frame on GET /api/v1/stream: a sports or esports game
     market settled, sent once per settled state the first time 0xinsider records it. A market can settle
     in more than one state: a resolved UMA question row with no winner yet, the same row with the winner
-    ConditionalTokens paid on chain, and the condition row with the provider's payouts; each is its own
-    event with its own settlement_id, except a state naming the winner an earlier event named, which is
-    not sent."""
+    and payout ConditionalTokens paid on chain, and the condition row with the provider's payouts; each
+    is its own event with its own settlement_id, except a state naming the winner an earlier event
+    named, which is not sent."""
     # Polymarket condition ID of the market, lowercase.
     condition_id: str
     # The recorded state: one per market per settled state, never reused. Deduplicate on it, or on the event id.
@@ -5347,7 +5642,8 @@ class MarketSettledData(TypedDict):
     # its ...
     copy_of_event_slug: str | None
     # The settled state, the block GET /api/v1/games/{event_slug}/markets serves as settlement: status observed,
-    # oracle_status resolved, settled true. payouts is null on a resolved UMA question row, whose result and ...
+    # oracle_status resolved, settled true. On a resolved UMA question row, which carries no Polymarket payouts,
+    # ...
     settlement: MarketSettledDataSettlement
     # The Polymarket protocol the market settles and redeems on, Gamma's market version: v1 (ConditionalTokens) or
     # v2 (the Protocol V2 modules: every market whose Gamma version reads v2, the polyv2 copies included). Read
@@ -5357,9 +5653,10 @@ class MarketSettledData(TypedDict):
 
 class MarketSettledDataSettlement(TypedDict):
     """The settled state, the block GET /api/v1/games/{event_slug}/markets serves as settlement: status
-    observed, oracle_status resolved, settled true. payouts is null on a resolved UMA question row,
-    whose result and winning_outcome_index come from the payout ConditionalTokens reported on chain
-    (null in an event sent before it paid), and set on the condition row that follows, sent as its own
+    observed, oracle_status resolved, settled true. On a resolved UMA question row, which carries no
+    Polymarket payouts, payouts, result and winning_outcome_index come from the payout ConditionalTokens
+    reported on chain (null in an event sent before it paid; [500000, 500000] for a 50-50); the
+    condition row that follows carries Polymarket's payouts, the same values, and is sent as its own
     event unless it names a winner already sent. observed_at is when 0xinsider first saw this state."""
     # Format: date-time.
     expected_settlement_time: str | None
@@ -5486,11 +5783,17 @@ class ExploreMarket(TypedDict):
     # (e.g. unsynced markets).
     token_id_no: str | None
     event_slug: str | None
+    # Where graded money sits on the market, from -1 (all on NO) to 1 (all on YES): YES dollars minus NO dollars
+    # over both. Graded money is the money of wallets graded S or A; a B grade wallet's money is not counted. On
+    # an ...
     smart_score: float | None
+    # Distinct wallets graded S or A holding either side of the market, the wallets smart_score counts, so a
+    # position worth under $25 at a live price is not counted: 0 on a market held only by lower grades, B
+    # included. Null ...
     smart_count: int | None
-    # The outcome graded money leans toward RELATIVE TO THE PRICE: named only when the graded money's share of a
-    # side sits well past that side's price-implied share, enough graded money backs the leaning side that a few
-    # small ...
+    # The outcome graded money (wallets graded S or A) leans toward RELATIVE TO THE PRICE: named only when the
+    # graded money's share of a side sits at least 10 percentage points past that side's price-implied share, at
+    # least ...
     smart_label: str | None
     # When the oldest stored smart-money wallet behind this split (smart_score, smart_count and smart_label) last
     # finished syncing. Graded wallets sync on different schedules, so this is often hours or days ago. Some
@@ -5533,7 +5836,8 @@ class ExploreMarketScoreComponents(TypedDict):
     liquidity_signal: float | None
     recency_signal: float | None
     # Canonical key since #16308; smart_money_signal is its deprecated spelling, emitted beside it with the same
-    # value until its sunset on 2027-02-01 (#29352).
+    # value until its sunset on 2027-02-01 (#29352). Magnitude abs(smart_score) when smart_label names a supported
+    # YES ...
     sharp_money_signal: float | None
     # Deprecated spelling of sharp_money_signal; emitted beside it with the same value. Sunset 2027-02-01
     # (#29352): removed from V1 on that date; read sharp_money_signal.
@@ -5714,8 +6018,8 @@ class _MarketHolderRequired(TypedDict):
     # Polymarket CLOB token id (ERC1155 asset id, decimal string) for `side`; null when the market has no stored
     # token id.
     token_id: str | None
-    # All-time trader grade. This route lists the S/A/B cohort only, the same cohort a Pick of the Day roster
-    # lists.
+    # All-time trader grade. This route lists the S/A/B cohort only, the cohort a Pick of the Day draws its list
+    # from: S and A grade wallets alone on picks from late November 2026.
     grade: Literal["S", "A", "B", None] | str | None
     # Net shares on `side`, from the complete provider scan. For a wallet holding both outcomes, its shares on
     # `side` minus `other_outcome_shares`.
@@ -5848,37 +6152,46 @@ class MarketHoldersScan(TypedDict):
 
 class MarketHoldersTotals(TypedDict):
     """Roster totals BEFORE any `outcome` or `min_grade` filter, so a page always knows the whole market it
-    was cut from."""
-    # Distinct graded wallets with net exposure; a two-sided wallet counts once.
+    was cut from. The counts, shares and dollars count S and A wallets, the graded money; the per-grade
+    splits list B beside them, in no total (#36945, November 2026; before, every total counted B). A
+    stored kickoff roster's totals are recomputed on the same basis."""
+    # Distinct S and A wallets with net exposure; a two-sided wallet counts once. B wallets are in yes_grades.b
+    # and no_grades.b.
     graded_count: int
+    # S and A wallets netting YES: yes_grades.s + yes_grades.a.
     yes_count: int
+    # S and A wallets netting NO: no_grades.s + no_grades.a.
     no_count: int
+    # The S and A wallets' net YES shares.
     yes_shares: float
+    # The S and A wallets' net NO shares.
     no_shares: float
-    # The rows' current_value_usd summed over the graded wallets netting YES: a wallet holding both outcomes
+    # The rows' current_value_usd summed over the S and A wallets netting YES: a wallet holding both outcomes
     # counts at its net shares' value.
     yes_usd: float
-    # The rows' current_value_usd summed over the graded wallets netting NO: a wallet holding both outcomes counts
-    # at its net shares' value.
+    # The rows' current_value_usd summed over the S and A wallets netting NO: a wallet holding both outcomes
+    # counts at its net shares' value.
     no_usd: float
     yes_grades: MarketHoldersSideGrades
     no_grades: MarketHoldersSideGrades
-    # yes_usd split by grade: where the S, A and B money on YES sits.
+    # YES value by grade: s + a is yes_usd; b is the B wallets' value, in no total.
     yes_grade_usd: MarketHoldersSideGradeUsd
-    # no_usd split by grade: where the S, A and B money on NO sits.
+    # NO value by grade: s + a is no_usd; b is the B wallets' value, in no total.
     no_grade_usd: MarketHoldersSideGradeUsd
 
 
 class MarketHoldersSideGrades(TypedDict):
+    """Wallets netting one side by grade, B included: s + a is that side's count, and b is the B wallets
+    beside it, in no total (#36945)."""
     s: int
     a: int
     b: int
 
 
 class MarketHoldersSideGradeUsd(TypedDict):
-    """The rows' current_value_usd per grade on one side, over the same wallets and values as that side's
-    usd total. Each value is rounded to the cent after summing, so s + a + b can differ from the side
-    total by up to 2 cents."""
+    """The rows' current_value_usd per grade on one side, on the same values as that side's usd total,
+    which counts S and A wallets (#36945): s + a is that total, and b is the B wallets' value beside it,
+    in no total. Before #36945 the total was s + a + b."""
     # USD held by S-grade wallets netting this side.
     s: float
     # USD held by A-grade wallets netting this side.
@@ -6059,9 +6372,9 @@ class GetMarketFlowResponse(TypedDict):
 
 class MarketFlow(TypedDict):
     market: MarketFlowMarket
-    # Outcome-aware flow from all tracked whale trades in the window, without a grade filter. BUY YES and SELL NO
-    # add net exposure; BUY NO and SELL YES subtract it. Gross buy/sell volumes count both outcomes. Top positions
-    # ...
+    # Outcome-aware flow from S and A graded large trades in the window (#36564, #36883). BUY YES and SELL NO add
+    # net exposure; BUY NO and SELL YES subtract it. Gross buy/sell volumes count both outcomes across S and A
+    # large ...
     sharp_money: MarketFlowSharpMoney
     # Deprecated alias of sharp_money; byte-identical. Sunset 2027-02-01 (#29352): removed from V1 on that date;
     # read sharp_money.
@@ -6087,9 +6400,9 @@ class MarketFlowSharpMoney(TypedDict):
     """One market's outcome-aware large-trade flow in the window and its top graded positions: the shape of
     MarketFlow's sharp_money and of its deprecated alias smart_money."""
     net_flow_usd: float
-    direction: Literal["YES", "NO"] | str
+    direction: Literal["YES", "NO", "NEUTRAL"] | str
     # The Polymarket CLOB token id (ERC1155 asset id, decimal string) for the net-flow direction outcome; null
-    # when unavailable (e.g. unsynced markets).
+    # when direction is NEUTRAL or when unavailable (e.g. unsynced markets).
     token_id: str | None
     # Canonical key since #16304 (Polymarket's noun is large trade); whale_trade_count is its deprecated spelling,
     # emitted beside it with the same value until its sunset on 2027-02-01 (#29352).
@@ -6115,6 +6428,9 @@ class MarketFlowSharpMoneyTopPositionsItem(TypedDict):
     # The Polymarket CLOB token id (ERC1155 asset id, decimal string) for this outcome; null when unavailable
     # (e.g. unsynced markets).
     token_id: str | None
+    # The wallet's net position on side (YES shares minus NO shares, or the reverse) valued at the stored mark:
+    # the YES price for YES, one minus it for NO. At least 25. Read at the wallet's last sync, so
+    # oldest_snapshot_as_of ...
     size_usd: float
 
 
@@ -6254,6 +6570,10 @@ class _MarketSnapshotRequired(TypedDict):
     # serves, read from the store of the market's event (a child event's market: its game's). It never waits for
     # ...
     settlement: MarketSnapshotSettlement
+    # Polymarket's clarifications of this market, oldest post first: the notes it posts after trading begins on
+    # how the market settles, quoted as published. Read from 0xinsider's mirror of Gamma GET /market-
+    # clarifications, ...
+    clarifications: list[MarketSnapshotClarificationsItem] | None
 
 
 class MarketSnapshot(_MarketSnapshotRequired, total=False):
@@ -6402,11 +6722,11 @@ class _TennisPointsRequired(TypedDict):
 class TennisPoints(_TennisPointsRequired, total=False):
     """Optional current-game tennis facts from API-Tennis, aligned with live_score.scores display order.
     These facts have their own revision and expiry; Polymarket remains the source of sets, match status,
-    period, and the outer live-score revision, except on ITF singles, which Polymarket does not score:
-    there API-Tennis supplies the whole live_score, bound on both players' names, the tournament and the
-    date. New observations require corroborated identity, current set/games, and live state. Where
-    Polymarket publishes no score (tennis doubles, whose live_score reads one 0-0 set throughout), the
-    group ..."""
+    period, and the outer live-score revision, except on ITF singles. Where Polymarket does not score
+    the match, API-Tennis supplies the whole live_score, bound on both players' names, the tournament
+    and the date. Where it does, its copy is read through a cache up to 300 seconds old; when the API-
+    Tennis match bound to the game is further along the same sets, the sets and period are API-Tennis's,
+    ..."""
     # The serving player in live_score.scores display order. Omitted when API-Tennis does not identify the server.
     serving_side: Literal["first", "second"] | str
     # API-Tennis games in every listed set, first set first, each in first/second order. Present only when
@@ -6421,6 +6741,9 @@ class MarketSnapshotFreshness(TypedDict):
     # Freshness requires the dedicated two-second post-publication marker to match the retained vintage and non-
     # invalidated data timestamp; timestamp presence alone is insufficient. as_of records compute start, so ...
     live_sports: MarketSnapshotFreshness
+    # The clarifications mirror. as_of is its last read of Polymarket's whole listing; fresh within stale_after_s
+    # (900); stale past it (reason listing_older_than_15m), when a clarification posted since may be missing; ...
+    clarifications: MarketSnapshotFreshness
 
 
 class MarketSnapshotTrust(TypedDict):
@@ -6453,6 +6776,15 @@ class MarketSnapshotSettlement(TypedDict):
     winning_outcome_index: int | None
     # Format: date-time.
     oracle_updated_at: str | None
+
+
+class MarketSnapshotClarificationsItem(TypedDict):
+    clear_book: bool | None
+    id: int
+    # Format: date-time.
+    posted_at: str | None
+    text: str
+    tx_hash: str | None
 
 
 class GetMarketCandlesResponse(TypedDict):
@@ -6493,7 +6825,9 @@ class OutcomeCandles(TypedDict):
     """One outcome token's bucketed candle series."""
     # Provider CLOB token id the candles were read for.
     token_id: str
-    # Canonical side label.
+    # Which token this series prices: YES is the market's first outcome, NO its second. The outcome's name is
+    # label on the same token_id in outcomes[] of GET /api/v1/market/{condition_id}/snapshot: a team or player on
+    # a ...
     outcome: Literal["YES", "NO"] | str
     # OHLC candles for this outcome token, ascending by bucket start.
     candles: list[Candle]
@@ -7122,7 +7456,9 @@ class Game(_GameRequired, total=False):
     sport: str
     # The league tag, for example nfl or epl. Omitted for a sport served as one whole bucket with no league scope.
     league: str
-    # The provider's event title. Omitted when the provider sent none.
+    # The provider's event title, served while the board carries the game. Omitted when the provider sent none,
+    # and on a game served from its stored record (freshness.source stored), which keeps no event title;
+    # competitors ...
     title: str
     # Kickoff in UTC, as the provider supplied it. Omitted when the provider published none; coverage.schedule
     # then reads unavailable. Format: date-time.
@@ -7148,15 +7484,17 @@ class _GameStatusRequired(TypedDict):
     # scheduled: kickoff is ahead, or the provider still lists the game open and neither in play nor ended. With
     # no live-score frame a game stays scheduled past its kickoff until the provider says otherwise. live: the ...
     state: Literal["scheduled", "live", "paused", "ended", "postponed", "cancelled", "suspended", "delayed", "unknown"] | str
-    # Whether the game is over. Always present.
+    # Whether the game is over. Always present. It turns back to false in one case: an ATP, WTA or Davis Cup
+    # singles match that the Polymarket Sports WebSocket reported over, then sent in play with a score past the
+    # one it ...
     ended: bool
-    # When the game ended (RFC 3339 UTC), as first observed. Always present. It is null unless state is ended and
-    # an end was observed. It is never inferred from the kickoff, the clock or the market's resolution. Null on an
+    # When the game ended (RFC 3339 UTC), as observed. Always present. It is null unless state is ended and an end
+    # was observed. It is never inferred from the kickoff, the clock or the market's resolution. Null on an ended
     # ...
     ended_at: str | None
     # Who observed ended_at. Always present, and null exactly when ended_at is null. sports_ws: the first
-    # Polymarket Sports WebSocket frame that reported the game final, at the time it was received. gamma_finished:
-    # for a game ...
+    # Polymarket Sports WebSocket frame that reported the game final, at the time it was received; for a tennis
+    # match the ...
     ended_at_source: Literal["sports_ws", "gamma_finished"] | str | None
 
 
@@ -7201,7 +7539,8 @@ class GameCompetitor(_GameCompetitorRequired, total=False):
     # Provider crest or logo URL. Omitted when there is none.
     logo: str
     # The provider's score for this side, verbatim. A string because the provider sends one: a set score, a map
-    # score and a run total are not all integers. Omitted when no live-score frame carries a score.
+    # score and a run total are not all integers. On ITF singles the provider can be API-Tennis, written as
+    # Polymarket ...
     score: str
     # The provider's season record for this side, for example 12-4. Omitted when the provider sent none.
     record: str
@@ -7223,8 +7562,8 @@ class _GameMarketRequired(TypedDict):
 class GameMarket(_GameMarketRequired, total=False):
     """One Polymarket market linked to this game."""
     # The game's Protocol V2 copy event (polyv2...) this market belongs to, on a market GET
-    # /api/v1/games?protocol_version=v2 lists from that copy; GET /api/v1/games/{event_slug}/markets with this
-    # slug lists the copy's other ...
+    # /api/v1/games?protocol_version=v2 lists from that copy, which it does only while Polymarket's Gamma API
+    # still serves the copy; GET ...
     copy_event_slug: str
     # The provider's market slug. Omitted when the provider sent none.
     slug: str
@@ -7428,9 +7767,9 @@ class GameFreshness(_GameFreshnessRequired, total=False):
     source_observed_at: str
     # Age of source_observed_at in seconds, capped at 600. Omitted past the cap or with no anchor.
     source_age_seconds: int
-    # When this game's score was last observed. A write that observed no score, such as recording the end of a
-    # game the live-score feed stopped reporting, does not move it; a game ended that way before November 15, 2026
-    # reads ...
+    # When this game's score was last observed. For a score read from Polymarket's Gamma API it is at or before
+    # the time Gamma generated that response, and never after 0xinsider requested it. Gamma's cache currently
+    # serves a ...
     scores_observed_at: str
     # The provider's own frame clock. Omitted when the frame carries none. Format: date-time.
     scores_source_at: str
@@ -7476,10 +7815,14 @@ class GameSharpMoney(TypedDict):
     # The split as the site last recorded it before the game started (before its scheduled start and before it was
     # reported live), valued at the prices of that moment, while lifecycle is in_play, ended or settled, so ...
     at_kickoff: GameSharpMoneyAtKickoff1 | None
-    # What S, A and B grade wallets bought on a game's moneyline since its start, by side, in dollars, while
-    # lifecycle is in_play. since is the earlier of scheduled_at and the first live score, so a scheduled_at later
-    # than ...
+    # Net in-play buys by S and A grade wallets on a game's moneyline since its start (#36857), by side, in
+    # dollars, while lifecycle is in_play. Each wallet's in-play sells offset its in-play buys on the same outcome
+    # (floored ...
     since_start: GameSharpMoneySinceStart1 | None
+    # Why verdict.kind is no_clear_lean (#36857, #36883, #37275). divided: S and A wallets disagree, either a side
+    # other than the money leader holds at least $500 from at least 2 more S and A wallets than the leader, or a
+    # ...
+    no_lean_reason: Literal["aligned", "divided"] | str | None
 
 
 class GameSharpMoneyOutcomesItem(TypedDict):
@@ -7491,7 +7834,17 @@ class GameSharpMoneyOutcomesItem(TypedDict):
     # provider ...
     side: Literal["home", "draw", "away", None] | str | None
     usd: float
-    wallets: MarketHoldersSideGrades
+    wallets: GameSharpMoneyOutcomesItemWallets
+    # The most one S or A wallet holds of usd, on the same basis, never above usd (#36883). Published while
+    # lifecycle is live and usd > 0; null when usd is 0, when lifecycle is in_play, ended, settled or
+    # indeterminate, or ...
+    top_wallet_usd: float | None
+
+
+class GameSharpMoneyOutcomesItemWallets(TypedDict):
+    a: int
+    b: int
+    s: int
 
 
 class GameSharpMoneyVerdict1(TypedDict):
@@ -7541,6 +7894,7 @@ class GameSharpMoneyAtKickoff1(TypedDict):
     total_usd: float
     trader_count: int
     verdict: GameSharpMoneyVerdict
+    money_grades: list[Literal["S", "A", "B", "C", "D", "F"] | str]
 
 
 class GameSharpMoneyAtKickoff1OutcomesItem(TypedDict):
@@ -7576,8 +7930,9 @@ class GameSharpMoneySinceStart1OutcomesItem(TypedDict):
 class _GameVolumeRequired(TypedDict):
     # The volume at full precision, in unit.
     value: float
-    # The Polymarket API the figure was read from: polymarket_data (the Data API's live volume) or gamma (the
-    # Gamma API).
+    # The Polymarket API behind the figure. polymarket_data: the Data API's live volume. gamma: the Gamma API.
+    # With basis game_lines, a gamma figure is the sum over Gamma's game card, where each market counts the higher
+    # of ...
     source: Literal["polymarket_data", "gamma"] | str
     # How long after observed_at 0xinsider treats the figure as current: 60 or 300 by source and basis, or 3600
     # for an older figure kept because a later read of the same total was lower or missing (a cumulative volume
@@ -7597,8 +7952,9 @@ class GameVolume(_GameVolumeRequired, total=False):
     # the whole event's volume, stated when no game volume was readable. The two can differ in either direction.
     # ...
     basis: Literal["game_lines", "event_total"] | str
-    # When 0xinsider read the figure from the provider, never a provider-authored timestamp. Omitted when no read
-    # time is held for it. Format: date-time.
+    # When 0xinsider read the figure from the provider, never a provider-authored timestamp. For a gamma figure,
+    # the time of the Gamma read that composed the total; a market counted at a volume we recorded earlier was
+    # read ...
     observed_at: str
 
 
@@ -7675,12 +8031,12 @@ class GameMapState(_GameMapStateRequired, total=False):
     # the series score; partial when one was; unavailable when the provider score did not parse. Omitted when no
     # ...
     quality: Literal["full", "partial", "unavailable"] | str
-    # When the per-map reading behind this state was taken, never this response's clock. A later reading that
-    # changed nothing does not move it, so a quiet map can show a reading minutes old. Omitted when no reading is
-    # stored. ...
+    # When the per-map reading behind this state was taken, never this response's clock. It dates the finished
+    # maps. A later reading that changed nothing does not move it, so it can stay minutes old through a whole map
+    # in ...
     observed_at: str
     # Seconds from observed_at to the response's as_of, measured as freshness.scores_age_seconds is; 0 when the
-    # reading is newer than as_of. Omitted with observed_at.
+    # reading is newer than as_of. The age of the finished maps' reading, not of the map in play's score: read ...
     age_seconds: int
 
 
@@ -7748,6 +8104,10 @@ class _ListGameMarketsResponseDataItemRequired(TypedDict):
     # (Protocol V2). Read from the condition id, the same value GET /api/v1/markets/settled serves. On a v2 market
     # an ...
     protocol_version: Literal["v1", "v2"] | str
+    # Polymarket's reported cumulative volume of the market, as 0xinsider stores it: the figure Gamma's volumeNum
+    # and the Data API's /v2/live-volume state, refreshed about every 5 minutes while the market trades and set to
+    # ...
+    volume: ListGameMarketsResponseDataItemVolume1 | None
 
 
 class ListGameMarketsResponseDataItem(_ListGameMarketsResponseDataItemRequired, total=False):
@@ -7761,6 +8121,9 @@ class ListGameMarketsResponseDataItem(_ListGameMarketsResponseDataItemRequired, 
     title: str
     sharp_money: ListGameMarketsResponseDataItemSharpMoney
     trading_terms: ListGameMarketsResponseDataItemTradingTerms
+    # Polymarket's own text for the market, verbatim, the rules it resolves by: on a game market, the outcome each
+    # result resolves to, whether overtime counts, and the date past which a game that has not started or was ...
+    description: str | None
 
 
 class _ListGameMarketsResponseDataItemOutcomesItemRequired(TypedDict):
@@ -7799,7 +8162,7 @@ class ListGameMarketsResponseDataItemSharpMoney(TypedDict):
 class ListGameMarketsResponseDataItemSharpMoneyOutcomesItem(TypedDict):
     index: int
     usd: float
-    wallets: MarketHoldersSideGrades
+    wallets: GameSharpMoneyOutcomesItemWallets
 
 
 class ListGameMarketsResponseDataItemSettlement(TypedDict):
@@ -7834,6 +8197,7 @@ class _ListGameMarketsResponseDataItemTradingTermsRequired(TypedDict):
     status: Literal["observed", "not_listed", "unavailable"] | str
     tick_size: float | None
     min_order_size_shares: float | None
+    accepting_orders: bool | None
 
 
 class ListGameMarketsResponseDataItemTradingTerms(_ListGameMarketsResponseDataItemTradingTermsRequired, total=False):
@@ -7876,13 +8240,30 @@ class ListGameMarketsResponseDataItemTradingTermsTrading(TypedDict):
     verifying_contract: str
 
 
+class ListGameMarketsResponseDataItemVolume1(TypedDict):
+    # taker_shares: cumulative one-side (taker) volume in shares, never dollars.
+    unit: str
+    # The figure at full precision.
+    value: float
+
+
 class _ListGameMarketsResponseFamiliesItemRequired(TypedDict):
     active: int
     markets: int
+    # The sum of the volume of this type's markets across the whole event, whatever the filters, in the same unit.
+    # null when any of those markets has no stored volume, so a sum is never partial.
+    volume: ListGameMarketsResponseFamiliesItemVolume1 | None
 
 
 class ListGameMarketsResponseFamiliesItem(_ListGameMarketsResponseFamiliesItemRequired, total=False):
     sports_market_type: str
+
+
+class ListGameMarketsResponseFamiliesItemVolume1(TypedDict):
+    # taker_shares: cumulative one-side (taker) volume in shares, never dollars.
+    unit: str
+    # The sum at full precision.
+    value: float
 
 
 class GetGameSharpMoneyResponse(TypedDict):
@@ -8666,10 +9047,21 @@ class _ResolutionReportRequired(TypedDict):
     total_resolved: int | None
     total_smart_pnl: float | None
     with_smart_positions: int | None
+    # The grades whose positions the day scores, best first: ["S", "A"] for a day from 2026-11-24, ["S", "A", "B"]
+    # for an earlier day, which keeps the wallets it was published with. Every count, the accuracy and each
+    # market's ...
+    scored_grades: list[Literal["S", "A", "B", "C", "D", "F"] | str]
 
 
 class ResolutionReport(_ResolutionReportRequired, total=False):
     markets: list[ResolutionReportMarketsItem]
+    # The weighted share the leading side needs for a call: 0.625 for a day from 2026-11-30, under which the
+    # market counts as split. Absent for an earlier day, which calls any lead.
+    consensus_min_share: float
+    # true for a day from 2026-11-30: a wallet's NO buys on all three moneyline legs of a 1X2 game are a complete
+    # set, which pays the same whatever the result, and its smallest leg is taken off each leg before the wallet's
+    # ...
+    complete_sets_stripped: bool
 
 
 class ResolutionReportMarketsItem(TypedDict):
@@ -9086,6 +9478,10 @@ class AccountIdentityData(TypedDict):
     # The credential is currently valid; revoked, expired or unknown credentials are rejected.
     credential_status: Literal["active"]
     entitlement: AccountIdentityDataEntitlement
+    # The plan whose features this credential can use now: pro or max. null while paid_data_access is lapsed. The
+    # plan sets the per-minute rate limit and the monthly quota; GET /api/v1/usage reports both with what is left
+    # of ...
+    plan: Literal["pro", "max", None] | str | None
     # The scopes an OAuth grant or integration key carries; null for full developer-key access.
     scopes: list[str] | None
 
@@ -9653,8 +10049,8 @@ class EdgeHunterBoard(TypedDict):
     # When the ranked snapshot was computed. Date current quotes with their own ts values. Format: date-time.
     as_of: str
     horizon_hours: int
-    # Requested holder-presence grade floor, S/A/B. A holder at that grade or better admits the row; other holders
-    # remain visible.
+    # Effective holder-presence grade floor, S or A (default A; B requests normalize to A since every ranked row
+    # requires S or A money). A holder at that grade or better admits the row; other holders remain visible.
     min_grade: Literal["S", "A", "B"] | str
     # live uses the current graded holder pile; db_only is a weaker stored-data fallback.
     ranking_source: Literal["live", "db_only"] | str
@@ -9667,8 +10063,9 @@ class EdgeHunterBoard(TypedDict):
     # Ranked rows after normalized selections and grade filtering, before the view-specific limit cap.
     total: int
     rows: list[EdgeHunterRow]
-    # Markets the window and selection evaluated without a row, by reason. Every one drew a large trade from an S,
-    # A or B wallet in the last 24 hours, as every row did, so total plus the three counts is every market ...
+    # Markets the window and selection evaluated without a row, by reason. Candidates enter from 24-hour S/A/B
+    # large trades or multi-wallet S/A positioning, so total plus the four counts covers the evaluated candidates
+    # (with ...
     unranked: EdgeHunterBoardUnranked1 | None
 
 
@@ -9776,11 +10173,22 @@ class EdgeHunterSignal(TypedDict):
     # Existing aggregate category evidence copied from the same ranked snapshot. Read its status, coverage and own
     # clocks; it never changes admission or ordering and is not a predicted return.
     category_skill: EdgeHunterCategorySkill
+    # Backed-side A-grade wallets holding at least $25 net value at snapshot time.
+    counted_a_count: int
+    # Backed-side S-grade wallets holding at least $25 net value at snapshot time.
+    counted_s_count: int
+    # Normalized implied probability (0..1) of the backed outcome at snapshot time, computed from the Yes/No
+    # midpoint pair.
+    implied_price_share: float | None
+    # Opposing-outcome S and A wallets holding at least $25 net value at snapshot time.
+    opposing_sa_count: int
+    # S and A money share minus implied_price_share on the backed outcome (>= 0.05 on ranked signals).
+    price_divergence: float | None
 
 
 class EdgeHunterCategorySkill(TypedDict):
-    """Category evidence over the full uncapped piled-side S/A/B holder allocation. It never changes signal
-    membership, ordering, routing, or sizing."""
+    """Category evidence over the full uncapped piled-side S and A holder allocation. It never changes
+    signal membership, ordering, routing, or sizing."""
     status: Literal["live", "insufficient", "stale", "unknown", "degraded"] | str
     model_version: str
     taxonomy_version: str | None
@@ -9821,12 +10229,17 @@ class EdgeHunterMarketContext(TypedDict):
 
 
 class EdgeHunterBoardUnranked1(TypedDict):
-    # A side is backed, but no wallet on it is at or above min_grade.
+    # A side is backed, but no wallet on it holding at least $25 net value is at or above min_grade.
     below_grade_floor: int
-    # No S, A or B wallet holds either side now.
+    # No S or A wallet holds either side now; a market only B wallets hold counts here.
     no_graded_holders: int
-    # Graded money on the two sides is too evenly split to back a side.
+    # Graded money on the two sides is too evenly split to back a side, and neither side's S and A money share
+    # sits at least 0.05 above its market price.
     split_holder_pile: int
+    # S or A wallets hold a side, but its money share does not sit far enough above the market price (or lost
+    # conflict reconciliation within its game: the other team, the draw, a fade of the backed team, or the other
+    # side of ...
+    below_price_edge: int
 
 
 class EdgeHunterSelection(TypedDict, total=False):
@@ -9860,7 +10273,7 @@ class _EdgeHunterSignalsResponseRequired(TypedDict):
     view: Literal["signals"]
     data: list[EdgeHunterRankedSignal]
     has_more: bool
-    meta: ResponseMeta
+    meta: EdgeHunterSignalsResponseMeta
 
 
 class EdgeHunterSignalsResponse(_EdgeHunterSignalsResponseRequired, total=False):
@@ -9882,7 +10295,8 @@ class EdgeHunterRankedSignal(TypedDict):
     # UTC time at which the snapshot that ranked this row was computed. Canonical spelling of signal_created_at
     # (#16310), same value. Format: date-time.
     ranked_at: str
-    # Recorded side backing score; higher values indicate stronger backing.
+    # Recorded side backing score; higher values indicate stronger backing. It counts the piled side's S and A
+    # wallets and their share of S and A money; B wallets appear in b_count but are not counted.
     backing_score: float
     # Signed share of graded money on the side, (yes_usd - no_usd)/(yes_usd + no_usd) in [-1, 1] (side-yes
     # positive, side-no negative). Canonical spelling of smart_score (#16309, #16310), same value.
@@ -9921,11 +10335,12 @@ class EdgeHunterRankedSignal(TypedDict):
     s_count: int
     # A-grade graded holders on the piled side.
     a_count: int
-    # B-grade graded holders on the piled side.
+    # B-grade graded holders on the piled side. Listed, not counted in conviction_score or rank.
     b_count: int
-    # Piled-side graded holder count (s_count + a_count + b_count).
+    # Piled-side S and A wallets holding at least $25 net value (s_count + a_count). B wallets are listed in
+    # b_count and not counted; before late November 2026 this count added b_count.
     graded_holders: int
-    # Best grade present on the piled side; null when none.
+    # Best grade among the piled side's counted S and A wallets; null when none. Never B.
     top_grade: Literal["S", "A", "B", None] | str | None
     # Canonical sharp-money score (yes_usd - no_usd)/(yes_usd + no_usd) in [-1, 1] (piled-yes positive, piled-no
     # negative). Deprecated (#16310): `side_share` is the canonical spelling and carries the same value; this key
@@ -9935,7 +10350,8 @@ class EdgeHunterRankedSignal(TypedDict):
     volume: float | None
     # Aggregate recent flow direction on the market; null when unavailable.
     net_side: Literal["BUY", "SELL", None] | str | None
-    # Recorded conviction score; higher values indicate stronger conviction.
+    # Recorded conviction score; higher values indicate stronger conviction. It counts the piled side's S and A
+    # wallets and their share of S and A money; B wallets appear in b_count but are not counted.
     conviction_score: float
     # Piled-side graded holders read one-way: their fresh open legs across the signal game's markets (cross-market
     # within the one game; moneyline+spread family only) all back the same team, or, when the market's holder scan
@@ -9952,7 +10368,8 @@ class EdgeHunterRankedSignal(TypedDict):
     # sided dollars count against it, unclassified ones are left out. Null when the read was not computed or over
     # 10% of ...
     directional_confidence: float | None
-    # Recorded side ordering score; higher values sort first.
+    # Recorded side ordering score; higher values sort first. Like conviction_score, it counts S and A wallets,
+    # not B wallets.
     directional_rank_score: float
     category_skill: EdgeHunterCategorySkill
     # 1-based rank within the (min_grade-filtered) ranked result.
@@ -9964,6 +10381,72 @@ class EdgeHunterRankedSignal(TypedDict):
     # (Protocol V2). Read from the condition id, the same value GET /api/v1/markets/settled serves. On a v2 market
     # every ...
     protocol_version: Literal["v1", "v2"] | str
+    # Backed-side A-grade wallets holding at least $25 net value at snapshot time.
+    counted_a_count: int
+    # Backed-side S-grade wallets holding at least $25 net value at snapshot time.
+    counted_s_count: int
+    # Normalized implied probability (0..1) of the backed outcome at snapshot time, computed from the Yes/No
+    # midpoint pair.
+    implied_price_share: float | None
+    # Opposing-outcome S and A wallets holding at least $25 net value at snapshot time.
+    opposing_sa_count: int
+    # S and A money share minus implied_price_share on the backed outcome (>= 0.05 on ranked signals).
+    price_divergence: float | None
+
+
+class _EdgeHunterSignalsResponseMetaRequired(TypedDict):
+    # Unique request ID (req_ prefix). The same value as the X-Request-Id response header, the request's usage
+    # accounting row and its log lines.
+    request_id: str
+    cached: bool
+    # Advisory request weight (relative compute cost). 1 for simple reads; higher for heavier endpoints. Not a
+    # credit/price.
+    cost: int
+
+
+class EdgeHunterSignalsResponseMeta(_EdgeHunterSignalsResponseMetaRequired, total=False):
+    """meta on GET /api/v1/edge-hunter with view=signals: the ResponseMeta fields, then the ranking,
+    directional and category-skill provenance."""
+    # Cache age in seconds. Omitted when the response was not cached, and also when it was cached but its age
+    # cannot be established (an entry stored before its cache carried a computed instant). Never a placeholder: an
+    # ...
+    cache_age_s: int
+    # Directional evidence provenance for Edge Hunter signals collections. The default board carries this
+    # provenance in data.directional_source and omits this optional meta field.
+    directional_source: Literal["live", "degraded"] | str
+    # Ranking evidence provenance for Edge Hunter signals collections. The default board carries this
+    # clock/provenance in data.ranking_source and omits this optional meta field.
+    ranking_source: Literal["live", "db_only"] | str
+    # Whole filtered snapshot category-evidence status before pagination. Operational live always remains partial
+    # source coverage.
+    category_skill_source: Literal["live", "partial", "degraded", "unavailable"] | str
+    category_skill_model_version: str
+    category_skill_taxonomy_version: str
+    category_skill_platform: Literal["polymarket"]
+    category_skill_scope: Literal["observed_goldsky_primary_taker_fill"]
+    category_skill_source_coverage: Literal["partial_whale_threshold_fills", "graded_wallet_fills"] | str
+    # Format: date-time.
+    category_skill_observation_started_at: str
+    # Whole-model operational readiness captured with the category model snapshot. Present on category-enriched
+    # responses even when the filtered signal list is empty. When true, category_skill_source is degraded and Edge
+    # ...
+    category_skill_model_operationally_degraded: bool
+    category_skill_status_counts: EdgeHunterSignalsResponseMetaCategorySkillStatusCounts
+    # SHA-256 of the funded signal membership/order/rank/cursor vector immediately before category-skill
+    # enrichment. Edge Hunter signals view only.
+    category_skill_base_payload_hash: str
+    # Independent SHA-256 recomputation over the same base fields immediately after category-skill enrichment.
+    # Equality with category_skill_base_payload_hash proves category-skill enrichment did not change funded
+    # inputs. Edge ...
+    category_skill_enriched_base_payload_hash: str
+
+
+class EdgeHunterSignalsResponseMetaCategorySkillStatusCounts(TypedDict):
+    live: int
+    insufficient: int
+    stale: int
+    unknown: int
+    degraded: int
 
 
 class _EdgeHunterObservationsResponseRequired(TypedDict):
@@ -10018,7 +10501,8 @@ class _EdgeHunterObservationRequired(TypedDict):
     # (#16310), same value: when provider group context is unavailable it may remain a bare Yes/No/Over/Under, so
     # do not ...
     side: str | None
-    # Recorded side backing score; higher values indicate stronger backing.
+    # Recorded side backing score; higher values indicate stronger backing. It counts the piled side's S and A
+    # wallets and their share of S and A money; B wallets appear in b_count but are not counted.
     backing_score: float
     # Signed share of graded money on the side, in [-1, 1]. Canonical spelling of smart_score (#16309, #16310),
     # same value.
@@ -10069,7 +10553,8 @@ class _EdgeHunterObservationRequired(TypedDict):
     s_count: int
     a_count: int
     b_count: int
-    # Piled-side S/A/B holder count.
+    # Piled-side S and A wallets holding at least $25 net value (s_count + a_count). B wallets are listed in
+    # b_count and not counted; before late November 2026 this count added b_count.
     graded_holders: int
     top_grade: Literal["S", "A", "B"] | str
     # Canonical signed holder-pile score. Deprecated (#16310): `side_share` is the canonical spelling and carries
@@ -10077,7 +10562,8 @@ class _EdgeHunterObservationRequired(TypedDict):
     smart_score: float
     # Cumulative provider taker volume in shares, not cash or dollars.
     volume: float
-    # Recorded conviction score; higher values indicate stronger conviction.
+    # Recorded conviction score; higher values indicate stronger conviction. It counts the piled side's S and A
+    # wallets and their share of S and A money; B wallets appear in b_count but are not counted.
     conviction_score: float
     # Whether the provider holder page came from the shared cache or a live provider read.
     provider_read_source: Literal["cached", "live"] | str
@@ -10097,7 +10583,8 @@ class _EdgeHunterObservationRequired(TypedDict):
     hedged_holder_count: int | None
     one_way_graded_usd: float | None
     directional_confidence: float | None
-    # Recorded side ordering score; higher values sort first.
+    # Recorded side ordering score; higher values sort first. Like conviction_score, it counts S and A wallets,
+    # not B wallets.
     directional_rank_score: float
     # 1-based rank within this observation cohort and snapshot: directional_rank_score descending, then
     # conviction_score descending, then category and condition_id. Admission decides which markets a response
@@ -10106,8 +10593,9 @@ class _EdgeHunterObservationRequired(TypedDict):
     # Required nullable frozen metadata context. Null only during the legacy-generation transition; selected reads
     # require sidecar readiness and fail closed with 503 instead.
     market_context: EdgeHunterMarketContext | None
-    # S, A and B graded wallets in the 0xinsider index holding either outcome of the market, as the stored market
-    # universe last counted them. Every most-held place ranks by this count: admission=most_held_48h and ...
+    # S and A graded wallets in the 0xinsider index holding either outcome of the market (B wallets are not
+    # counted; before late November 2026 they were), as the stored market universe last counted them. Every most-
+    # held place ...
     indexed_graded_holders: int | None
     # The Polymarket protocol the market trades on, Gamma's market version: v1 (CTF, ConditionalTokens) or v2
     # (Protocol V2). Read from the condition id, the same value GET /api/v1/markets/settled serves. On a v2 market
@@ -10122,7 +10610,7 @@ class EdgeHunterObservation(_EdgeHunterObservationRequired, total=False):
     # most_held_48h admission order, every market type ranked together, from the same refresh that admitted the
     # row. The order ...
     most_held_48h_position: int | None
-    # admission=most_held_48h_min_25_usd only: of indexed_graded_holders, the S, A and B graded wallets whose
+    # admission=most_held_48h_min_25_usd only: of indexed_graded_holders, the S and A graded wallets whose
     # position in the market is worth $25 or more, both outcomes together, at the value the 0xinsider index last
     # read for ...
     indexed_graded_holders_min_25_usd: int
@@ -10201,7 +10689,7 @@ class EdgeHunterSportFunnelReport(TypedDict):
     board_upcoming_unavailable_scopes: list[Literal["category", "nfl", "cfb", "nba", "wnba", "euroleague-basketball", "ncaa-basketball", "cwbb", "bkbsl", "nhl", "mls", "valorant", "league-of-legends", "counter-strike-2", "dota-2", "registry", "union", "wave"] | str]
     # Stored-universe rows plus provider-board rows missing from storage.
     input: int
-    # Sparse counts over the closed 25-value terminal vocabulary: outside_horizon, resolved, provider_closed,
+    # Sparse counts over the closed 26-value terminal vocabulary: outside_horizon, resolved, provider_closed,
     # provider_excluded, invalid_market, missing_token, missing_stored_market, not_provider_live, ...
     terminals: dict[str, int]
     # Sum of every sparse terminal count.
@@ -10230,10 +10718,10 @@ class EdgeHunterObservationDeparture(TypedDict):
     reason: EdgeHunterObservationTerminalReason
 
 
-# Closed 25-value terminal-reason vocabulary for the accountable Edge Hunter observation funnel. capacity_limited
+# Closed 26-value terminal-reason vocabulary for the accountable Edge Hunter observation funnel. capacity_limited
 # is intentional bounded provider-work admission and does not itself set the snapshot degraded.
 # board_source_unavailable is a completed board-source failure; board_deadline_unavailable ...
-EdgeHunterObservationTerminalReason = Union[Literal["outside_horizon", "resolved", "provider_closed", "provider_excluded", "invalid_market", "missing_token", "missing_stored_market", "not_provider_live", "board_source_unavailable", "board_deadline_unavailable", "primary_slate_candidate", "zero_indexed_holder_research", "capacity_limited", "provider_unavailable", "holder_deadline_unavailable", "holder_computation_unavailable", "holder_scan_incomplete", "no_current_graded_holder", "split_holder_pile", "price_unavailable", "wider_holder_emitted", "in_play_emitted", "in_play_stale_observed", "in_play_directional_unavailable", "internal_unclassified"], str]
+EdgeHunterObservationTerminalReason = Union[Literal["outside_horizon", "resolved", "provider_closed", "provider_excluded", "invalid_market", "missing_token", "missing_stored_market", "not_provider_live", "board_source_unavailable", "board_deadline_unavailable", "primary_slate_candidate", "zero_indexed_holder_research", "capacity_limited", "provider_unavailable", "holder_deadline_unavailable", "holder_computation_unavailable", "holder_scan_incomplete", "no_current_graded_holder", "split_holder_pile", "game_conflict", "price_unavailable", "wider_holder_emitted", "in_play_emitted", "in_play_stale_observed", "in_play_directional_unavailable", "internal_unclassified"], str]
 
 
 class _EdgeHunterMostHeld48hCutoffRequired(TypedDict):
@@ -10245,8 +10733,8 @@ class _EdgeHunterMostHeld48hCutoffRequired(TypedDict):
     # The market. It may have no card in an admission=most_held_48h response when its holder read ended without
     # one (a split pile, no read).
     condition_id: str
-    # The first ranking value: S, A and B graded wallets in the 0xinsider index holding either outcome, as on a
-    # row's indexed_graded_holders.
+    # The first ranking value: S and A graded wallets in the 0xinsider index holding either outcome, as on a row's
+    # indexed_graded_holders.
     indexed_graded_holders: int
     # The second ranking value, as on a row's volume. null only for a market without a stored volume, which the
     # ranking never holds: such a market counts as invalid_market.
@@ -10279,7 +10767,8 @@ class EdgeHunterObservationPlaceExit(TypedDict):
     # snapshot_as_of of the first snapshot that held the market in the selection's places. Format: date-time.
     entered_at: str
     # The count the selection ranked the market by when it entered: indexed_graded_holders, or
-    # indexed_graded_holders_min_25_usd on admission=most_held_48h_min_25_usd.
+    # indexed_graded_holders_min_25_usd on admission=most_held_48h_min_25_usd. A stay that entered before late
+    # November 2026 carries its ...
     entered_holders: int
     # Its most_held_48h_position when it entered; null when it had none.
     entered_position: int | None
@@ -10570,7 +11059,7 @@ class MarketPriceMovedEvent(TypedDict):
     per market per window: a later event inside the same window fires only for a larger move in the same
     direction. Carries the spread, the USD resting within 2 cents of the midpoint, the game's live
     state, and the large trades over the same window: all of them counted, and the ranked-wallet (grade
-    B or better) flow among them; ..."""
+    A or better) flow among them; ..."""
     # Stable event id, identical across retries of the same logical event.
     id: str
     type: Literal["market_price_moved"]
