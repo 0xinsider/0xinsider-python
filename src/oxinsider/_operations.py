@@ -31,6 +31,7 @@ from .types import (
     EdgeHunterBoardResponse,
     EdgeHunterObservationsResponse,
     EdgeHunterSignalsResponse,
+    ExecutionModeKind,
     ExploreMarketsResponse,
     GetApiDiscoveryResponse,
     GetCategoryLeaderboardResponse,
@@ -67,6 +68,7 @@ from .types import (
     GetTraderCategoryRecordsResponse,
     GetTraderClvResponse,
     GetTraderContextResponse,
+    GetTraderCopyTestResponse,
     GetTraderExportSnapshotResponse,
     GetTraderGradeAtResponse,
     GetTraderMarketsResponse,
@@ -132,6 +134,7 @@ OPERATIONS: dict[str, Operation] = {
     "getTraderGradeAt": Operation("GET", "/api/v1/trader/{address}/grade-at", streaming=False, redirect=False),
     "listTradersGradeAt": Operation("GET", "/api/v1/traders/grade-at", streaming=False, redirect=False),
     "getTraderClv": Operation("GET", "/api/v1/trader/{address}/clv", streaming=False, redirect=False),
+    "getTraderCopyTest": Operation("GET", "/api/v1/trader/{address}/copy-test", streaming=False, redirect=False),
     "getTraderMarkets": Operation("GET", "/api/v1/trader/{address}/markets", streaming=False, redirect=False),
     "getTraderContext": Operation("GET", "/api/v1/trader/{address}/context", streaming=False, redirect=False),
     "batchGetTraders": Operation("POST", "/api/v1/traders/batch", streaming=False, redirect=False),
@@ -519,6 +522,65 @@ class OperationsMixin:
             category: Filter by market category (case-insensitive). A canonical bucket name (e.g. Basketball) matches every provider member that folds into it (NBA, WNBA, NCAAB); a ...
         """
         result: GetTraderClvResponse | NotModifiedResponse = self._call("getTraderClv", path_params={"address": address}, query={"from": from_, "to": to, "min_size": min_size, "category": category}, if_none_match=if_none_match)
+        return result
+
+    @overload
+    def get_trader_copy_test(
+        self,
+        address: str,
+        *,
+        window: Literal["7d", "30d", "90d"] | None = None,
+        delay: Literal[60, 300] | None = None,
+        category: str | None = None,
+        phase: Literal["all", "pregame", "in_play"] | None = None,
+        side_rule: Literal["all_buys", "first_buy_per_market"] | None = None,
+        if_none_match: None = None,
+    ) -> GetTraderCopyTestResponse: ...
+
+    @overload
+    def get_trader_copy_test(
+        self,
+        address: str,
+        *,
+        window: Literal["7d", "30d", "90d"] | None = None,
+        delay: Literal[60, 300] | None = None,
+        category: str | None = None,
+        phase: Literal["all", "pregame", "in_play"] | None = None,
+        side_rule: Literal["all_buys", "first_buy_per_market"] | None = None,
+        if_none_match: str | None,
+    ) -> GetTraderCopyTestResponse | NotModifiedResponse: ...
+
+    def get_trader_copy_test(
+        self,
+        address: str,
+        *,
+        window: Literal["7d", "30d", "90d"] | None = None,
+        delay: Literal[60, 300] | None = None,
+        category: str | None = None,
+        phase: Literal["all", "pregame", "in_play"] | None = None,
+        side_rule: Literal["all_buys", "first_buy_per_market"] | None = None,
+        if_none_match: str | None = None,
+    ) -> GetTraderCopyTestResponse | NotModifiedResponse:
+        """Get a wallet's prospective follower copy test.
+
+        ``GET /api/v1/trader/{address}/copy-test`` (operationId ``getTraderCopyTest``).
+
+        Replays one wallet's Polymarket sports and esports large buys (5,000 USD+, side = 0)
+        against the live top-of-book asks recorded 60 and 300 seconds after each fill in
+        large_trade_follow_quotes, net of the market's taker fee (fee_rate * p * (1 - p) per
+        share). Prospective from coverage_from ...
+
+        Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
+        then returns ``NotModifiedResponse`` and your cached body is still current.
+
+        Query parameters:
+            window: Lookback window ending now: 7d, 30d (default), or 90d. Requesting 90d before 90 days have elapsed since coverage_from returns status no_coverage.
+            delay: Follower horizon in seconds: 60 or 300. Omit to return both +60s and +300s edge figures and confidence intervals.
+            category: Filter by sports or esports category (case-insensitive), matching GET /api/v1/large-trades/history. An out-of-scope category returns 400 bad_request with param ...
+            phase: Filter buys by game phase: pregame (strictly before kickoff), in_play (at or after kickoff), or all (default).
+            side_rule: Entry deduplication per market: all_buys (default) evaluates every large buy, while first_buy_per_market keeps only the earliest large buy per condition_id in ...
+        """
+        result: GetTraderCopyTestResponse | NotModifiedResponse = self._call("getTraderCopyTest", path_params={"address": address}, query={"window": window, "delay": delay, "category": category, "phase": phase, "side_rule": side_rule}, if_none_match=if_none_match)
         return result
 
     @overload
@@ -1642,6 +1704,7 @@ class OperationsMixin:
         cursor: str | None = None,
         category: str | None = None,
         strategy: Literal["category_focused", "diversified", "high_activity", "mixed", "two_sided", "unclassified"] | None = None,
+        execution_mode: list[ExecutionModeKind] | None = None,
         sort: Literal["rank", "grade", "volume", "predictions", "pnl", "win_rate", "edge"] | None = None,
         dir: Literal["asc", "desc"] | None = None,
         activity: Literal["all", "active", "inactive"] | None = None,
@@ -1657,6 +1720,7 @@ class OperationsMixin:
         cursor: str | None = None,
         category: str | None = None,
         strategy: Literal["category_focused", "diversified", "high_activity", "mixed", "two_sided", "unclassified"] | None = None,
+        execution_mode: list[ExecutionModeKind] | None = None,
         sort: Literal["rank", "grade", "volume", "predictions", "pnl", "win_rate", "edge"] | None = None,
         dir: Literal["asc", "desc"] | None = None,
         activity: Literal["all", "active", "inactive"] | None = None,
@@ -1671,6 +1735,7 @@ class OperationsMixin:
         cursor: str | None = None,
         category: str | None = None,
         strategy: Literal["category_focused", "diversified", "high_activity", "mixed", "two_sided", "unclassified"] | None = None,
+        execution_mode: list[ExecutionModeKind] | None = None,
         sort: Literal["rank", "grade", "volume", "predictions", "pnl", "win_rate", "edge"] | None = None,
         dir: Literal["asc", "desc"] | None = None,
         activity: Literal["all", "active", "inactive"] | None = None,
@@ -1691,15 +1756,16 @@ class OperationsMixin:
 
         Query parameters:
             limit: Maximum number of ranked traders to return. Out-of-range values are clamped to 1..100.
-            cursor: Opaque lbv1_ pagination cursor from a prior response. It binds the finite score/address boundary to the effective category/strategy filters, and on a sorted ...
+            cursor: Opaque lbv1_ pagination cursor from a prior response. It binds the finite score/address boundary to the effective category, strategy and execution_mode ...
             category: Filter by category: a sport or esports bucket, matched case-insensitively. League values fold into their sport (NBA and NCAAB into Basketball, NFL into ...
             strategy: Filter by observed trading style. Current styles: two_sided, category_focused, high_activity, diversified, mixed, unclassified. Current styles count the ...
+            execution_mode: Filter by deterministic execution-mode classification over settled sports and esports $20+ sample markets (since 2026-12-01, #37269). Repeatable and ...
             sort: Order of the list, the sort columns of the site's leaderboard (/skill-leaderboard). rank (default) is the board's own order, the rank the site and the trader ...
             dir: Direction of sort. Omitted, each sort reads in its natural direction: rank 1 first for rank (asc), largest first for every other sort (desc). The opposite ...
             activity: Limit the list to wallets by recent trading, the site leaderboard's split. active: the wallet's last trade, as its current grade recorded it and aged to today, ...
             window: With sort=volume only: order by sports and esports USD volume over the last 1, 7 or 30 UTC days, today's trading so far included, on the same basis as the ...
         """
-        result: ListLeaderboardResponse | NotModifiedResponse = self._call("listLeaderboard", path_params={}, query={"limit": limit, "cursor": cursor, "category": category, "strategy": strategy, "sort": sort, "dir": dir, "activity": activity, "window": window}, if_none_match=if_none_match)
+        result: ListLeaderboardResponse | NotModifiedResponse = self._call("listLeaderboard", path_params={}, query={"limit": limit, "cursor": cursor, "category": category, "strategy": strategy, "execution_mode": execution_mode, "sort": sort, "dir": dir, "activity": activity, "window": window}, if_none_match=if_none_match)
         return result
 
     @overload
@@ -1757,6 +1823,10 @@ class OperationsMixin:
         view: Literal["full", "summary"] | None = None,
         limit: int | None = None,
         cursor: str | None = None,
+        outcome: Literal["win", "loss", "void", "pending"] | None = None,
+        category: str | None = None,
+        from_: str | None = None,
+        to: str | None = None,
         if_none_match: None = None,
     ) -> GetPickOfTheDayArchiveResponse: ...
 
@@ -1767,6 +1837,10 @@ class OperationsMixin:
         view: Literal["full", "summary"] | None = None,
         limit: int | None = None,
         cursor: str | None = None,
+        outcome: Literal["win", "loss", "void", "pending"] | None = None,
+        category: str | None = None,
+        from_: str | None = None,
+        to: str | None = None,
         if_none_match: str | None,
     ) -> GetPickOfTheDayArchiveResponse | NotModifiedResponse: ...
 
@@ -1776,6 +1850,10 @@ class OperationsMixin:
         view: Literal["full", "summary"] | None = None,
         limit: int | None = None,
         cursor: str | None = None,
+        outcome: Literal["win", "loss", "void", "pending"] | None = None,
+        category: str | None = None,
+        from_: str | None = None,
+        to: str | None = None,
         if_none_match: str | None = None,
     ) -> GetPickOfTheDayArchiveResponse | NotModifiedResponse:
         """Get the Pick of the Day track record.
@@ -1794,8 +1872,12 @@ class OperationsMixin:
             view: full (default) is every row with every field, plus days and hit_rate with its per-pick series. summary returns view, hit_rate without series, one page of short ...
             limit: Rows per page of picks, 1 to 200, default 50. An integer outside that range is clamped into it, like every list limit, and X-Effective-Query reports the limit ...
             cursor: The page.next_cursor of the previous page: the rows after it, newest first. A cursor is a position in the record, pick_date.pick_rank (YYYY-MM-DD.N), so a pick ...
+            outcome: Filter picks by settlement status (case-insensitive): win, loss, void, or pending. Filters picks before pagination, while days and hit_rate still describe the ...
+            category: Case-insensitive sport or league filter matched against each visible row's category (for example Basketball or Soccer) or display_category (for example NBA, ...
+            from_: Inclusive start product day (America/New_York) in YYYY-MM-DD form, filtering picks where pick_date >= from. Malformed dates or from > to return 400 bad_request ...
+            to: Inclusive end product day (America/New_York) in YYYY-MM-DD form, filtering picks where pick_date <= to. Malformed dates return 400 bad_request with ...
         """
-        result: GetPickOfTheDayArchiveResponse | NotModifiedResponse = self._call("getPickOfTheDayArchive", path_params={}, query={"view": view, "limit": limit, "cursor": cursor}, if_none_match=if_none_match)
+        result: GetPickOfTheDayArchiveResponse | NotModifiedResponse = self._call("getPickOfTheDayArchive", path_params={}, query={"view": view, "limit": limit, "cursor": cursor, "outcome": outcome, "category": category, "from": from_, "to": to}, if_none_match=if_none_match)
         return result
 
     @overload
@@ -1942,6 +2024,7 @@ class OperationsMixin:
         league: str | None = None,
         sort: Literal["edge", "pnl", "win_rate"] | None = None,
         limit: int | None = None,
+        execution_mode: list[ExecutionModeKind] | None = None,
         if_none_match: None = None,
     ) -> GetSportLeaderboardResponse: ...
 
@@ -1953,6 +2036,7 @@ class OperationsMixin:
         league: str | None = None,
         sort: Literal["edge", "pnl", "win_rate"] | None = None,
         limit: int | None = None,
+        execution_mode: list[ExecutionModeKind] | None = None,
         if_none_match: str | None,
     ) -> GetSportLeaderboardResponse | NotModifiedResponse: ...
 
@@ -1963,6 +2047,7 @@ class OperationsMixin:
         league: str | None = None,
         sort: Literal["edge", "pnl", "win_rate"] | None = None,
         limit: int | None = None,
+        execution_mode: list[ExecutionModeKind] | None = None,
         if_none_match: str | None = None,
     ) -> GetSportLeaderboardResponse | NotModifiedResponse:
         """Get a sport or league leaderboard.
@@ -1981,8 +2066,9 @@ class OperationsMixin:
             league: A league slug of the sport, for example premier-league or cs2, from GET /api/v1/leaderboard/leagues. Omit it for the sport board.
             sort: Ranking axis. Any other value returns 400 bad_request with error.param=sort.
             limit: Rows to return from the top of the board. Out-of-range values are clamped to 1..100.
+            execution_mode: Filter rows by deterministic execution-mode classification over settled sports and esports $20+ sample markets (since 2026-12-01, #37269). Repeatable and ...
         """
-        result: GetSportLeaderboardResponse | NotModifiedResponse = self._call("getSportLeaderboard", path_params={"sport": sport}, query={"league": league, "sort": sort, "limit": limit}, if_none_match=if_none_match)
+        result: GetSportLeaderboardResponse | NotModifiedResponse = self._call("getSportLeaderboard", path_params={"sport": sport}, query={"league": league, "sort": sort, "limit": limit, "execution_mode": execution_mode}, if_none_match=if_none_match)
         return result
 
     @overload
@@ -2009,9 +2095,9 @@ class OperationsMixin:
         ``GET /api/v1/leaderboard/categories`` (operationId ``listCategoryLeaders``).
 
         Every sports and esports category's top three edge leaders in one read, the board the
-        site's categories index shows. In each category, wallets are ranked as GET
-        /api/v1/leaderboard/categories/{slug} ranks them, by the 95% lower bound of their edge
-        over the price they paid; only wallets whose lower ...
+        site's categories index shows. In each category, non-automated S, A and B wallets are
+        ranked as GET /api/v1/leaderboard/categories/{slug} ranks them, by edge_shrunk
+        (Empirical-Bayes shrunk pre-kickoff edge over ...
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
@@ -2058,9 +2144,9 @@ class OperationsMixin:
         ``GET /api/v1/leaderboard/categories/{slug}`` (operationId ``getCategoryLeaderboard``).
 
         One sports or esports category's edge leaderboard, the board the site's category pages
-        show. Wallets are ranked by edge_lower_bound, the 95% lower bound of their edge over the
-        price they paid in the category, counted over independent events (independent_events
-        breaks ties, then the wallet). Only ...
+        show. Non-automated S, A and B wallets are ranked by edge_shrunk, the Empirical-Bayes
+        shrunk pre-kickoff edge over the price paid across independent events (falling back to
+        edge_lower_bound on rows awaiting ...
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
@@ -2740,9 +2826,9 @@ class OperationsMixin:
         ``GET /api/v1/market/{condition_id}/candles`` (operationId ``getMarketCandles``).
 
         Provider-first bucketed OHLC price candles for a market's outcome tokens, open or
-        resolved. resolution=5m and 1h read Polymarket's Data API /v2/prices-history at that
-        bucket width: Polymarket returns one price per bucket, so each such candle (basis
-        provider_bucket) has equal open/high/low/close, ...
+        resolved. resolution=5m and 1h backfill historical buckets in a single Polymarket CLOB
+        POST /batch-prices-history call (basis provider_bucket) and splice sub-second rolling
+        OHLC bars aggregated from live CLOB quotes ...
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
@@ -3319,10 +3405,10 @@ class OperationsMixin:
 
         ``GET /api/v1/games/{event_slug}`` (operationId ``getGame``).
 
-        The same game object GET /api/v1/games returns, for one event_slug, including the home,
-        draw and away market sides of a three-way game (soccer 1X2, a cricket match that can end
-        in a draw) and draw_offered. The slug is the identity the live_sports_updated webhook
-        pulse carries, so a receiver can ...
+        The game object GET /api/v1/games returns, for one event_slug, without sharp_money: this
+        route has no expand, and GET /api/v1/games/{event_slug}/sharp-money reads one game's
+        sharp money. It includes the home, draw and away market sides of a three-way game
+        (soccer 1X2, a cricket match that can end ...
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
@@ -3422,7 +3508,7 @@ class OperationsMixin:
         Where the graded money sits on a whole game, in one read: the S and A grade wallets' USD
         on each outcome (home, away and, for a 1X2 game, draw) summed across the game's markets,
         each outcome's integer share, the leader and wallet counts by grade, with the backend's
-        verdict on the split. wallets.b ...
+        verdict on the split. wallets.b, ...
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
@@ -4920,6 +5006,65 @@ class ResponseOperationsMixin:
         return result
 
     @overload
+    def get_trader_copy_test(
+        self,
+        address: str,
+        *,
+        window: Literal["7d", "30d", "90d"] | None = None,
+        delay: Literal[60, 300] | None = None,
+        category: str | None = None,
+        phase: Literal["all", "pregame", "in_play"] | None = None,
+        side_rule: Literal["all_buys", "first_buy_per_market"] | None = None,
+        if_none_match: None = None,
+    ) -> ApiResponse[GetTraderCopyTestResponse]: ...
+
+    @overload
+    def get_trader_copy_test(
+        self,
+        address: str,
+        *,
+        window: Literal["7d", "30d", "90d"] | None = None,
+        delay: Literal[60, 300] | None = None,
+        category: str | None = None,
+        phase: Literal["all", "pregame", "in_play"] | None = None,
+        side_rule: Literal["all_buys", "first_buy_per_market"] | None = None,
+        if_none_match: str | None,
+    ) -> ApiResponse[GetTraderCopyTestResponse] | ApiResponse[NotModifiedResponse]: ...
+
+    def get_trader_copy_test(
+        self,
+        address: str,
+        *,
+        window: Literal["7d", "30d", "90d"] | None = None,
+        delay: Literal[60, 300] | None = None,
+        category: str | None = None,
+        phase: Literal["all", "pregame", "in_play"] | None = None,
+        side_rule: Literal["all_buys", "first_buy_per_market"] | None = None,
+        if_none_match: str | None = None,
+    ) -> ApiResponse[GetTraderCopyTestResponse] | ApiResponse[NotModifiedResponse]:
+        """Get a wallet's prospective follower copy test.
+
+        ``GET /api/v1/trader/{address}/copy-test`` (operationId ``getTraderCopyTest``).
+
+        Replays one wallet's Polymarket sports and esports large buys (5,000 USD+, side = 0)
+        against the live top-of-book asks recorded 60 and 300 seconds after each fill in
+        large_trade_follow_quotes, net of the market's taker fee (fee_rate * p * (1 - p) per
+        share). Prospective from coverage_from ...
+
+        Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
+        then returns ``NotModifiedResponse`` and your cached body is still current.
+
+        Query parameters:
+            window: Lookback window ending now: 7d, 30d (default), or 90d. Requesting 90d before 90 days have elapsed since coverage_from returns status no_coverage.
+            delay: Follower horizon in seconds: 60 or 300. Omit to return both +60s and +300s edge figures and confidence intervals.
+            category: Filter by sports or esports category (case-insensitive), matching GET /api/v1/large-trades/history. An out-of-scope category returns 400 bad_request with param ...
+            phase: Filter buys by game phase: pregame (strictly before kickoff), in_play (at or after kickoff), or all (default).
+            side_rule: Entry deduplication per market: all_buys (default) evaluates every large buy, while first_buy_per_market keeps only the earliest large buy per condition_id in ...
+        """
+        result: ApiResponse[GetTraderCopyTestResponse] | ApiResponse[NotModifiedResponse] = self._call("getTraderCopyTest", path_params={"address": address}, query={"window": window, "delay": delay, "category": category, "phase": phase, "side_rule": side_rule}, if_none_match=if_none_match)
+        return result
+
+    @overload
     def get_trader_markets(
         self,
         address: str,
@@ -6040,6 +6185,7 @@ class ResponseOperationsMixin:
         cursor: str | None = None,
         category: str | None = None,
         strategy: Literal["category_focused", "diversified", "high_activity", "mixed", "two_sided", "unclassified"] | None = None,
+        execution_mode: list[ExecutionModeKind] | None = None,
         sort: Literal["rank", "grade", "volume", "predictions", "pnl", "win_rate", "edge"] | None = None,
         dir: Literal["asc", "desc"] | None = None,
         activity: Literal["all", "active", "inactive"] | None = None,
@@ -6055,6 +6201,7 @@ class ResponseOperationsMixin:
         cursor: str | None = None,
         category: str | None = None,
         strategy: Literal["category_focused", "diversified", "high_activity", "mixed", "two_sided", "unclassified"] | None = None,
+        execution_mode: list[ExecutionModeKind] | None = None,
         sort: Literal["rank", "grade", "volume", "predictions", "pnl", "win_rate", "edge"] | None = None,
         dir: Literal["asc", "desc"] | None = None,
         activity: Literal["all", "active", "inactive"] | None = None,
@@ -6069,6 +6216,7 @@ class ResponseOperationsMixin:
         cursor: str | None = None,
         category: str | None = None,
         strategy: Literal["category_focused", "diversified", "high_activity", "mixed", "two_sided", "unclassified"] | None = None,
+        execution_mode: list[ExecutionModeKind] | None = None,
         sort: Literal["rank", "grade", "volume", "predictions", "pnl", "win_rate", "edge"] | None = None,
         dir: Literal["asc", "desc"] | None = None,
         activity: Literal["all", "active", "inactive"] | None = None,
@@ -6089,15 +6237,16 @@ class ResponseOperationsMixin:
 
         Query parameters:
             limit: Maximum number of ranked traders to return. Out-of-range values are clamped to 1..100.
-            cursor: Opaque lbv1_ pagination cursor from a prior response. It binds the finite score/address boundary to the effective category/strategy filters, and on a sorted ...
+            cursor: Opaque lbv1_ pagination cursor from a prior response. It binds the finite score/address boundary to the effective category, strategy and execution_mode ...
             category: Filter by category: a sport or esports bucket, matched case-insensitively. League values fold into their sport (NBA and NCAAB into Basketball, NFL into ...
             strategy: Filter by observed trading style. Current styles: two_sided, category_focused, high_activity, diversified, mixed, unclassified. Current styles count the ...
+            execution_mode: Filter by deterministic execution-mode classification over settled sports and esports $20+ sample markets (since 2026-12-01, #37269). Repeatable and ...
             sort: Order of the list, the sort columns of the site's leaderboard (/skill-leaderboard). rank (default) is the board's own order, the rank the site and the trader ...
             dir: Direction of sort. Omitted, each sort reads in its natural direction: rank 1 first for rank (asc), largest first for every other sort (desc). The opposite ...
             activity: Limit the list to wallets by recent trading, the site leaderboard's split. active: the wallet's last trade, as its current grade recorded it and aged to today, ...
             window: With sort=volume only: order by sports and esports USD volume over the last 1, 7 or 30 UTC days, today's trading so far included, on the same basis as the ...
         """
-        result: ApiResponse[ListLeaderboardResponse] | ApiResponse[NotModifiedResponse] = self._call("listLeaderboard", path_params={}, query={"limit": limit, "cursor": cursor, "category": category, "strategy": strategy, "sort": sort, "dir": dir, "activity": activity, "window": window}, if_none_match=if_none_match)
+        result: ApiResponse[ListLeaderboardResponse] | ApiResponse[NotModifiedResponse] = self._call("listLeaderboard", path_params={}, query={"limit": limit, "cursor": cursor, "category": category, "strategy": strategy, "execution_mode": execution_mode, "sort": sort, "dir": dir, "activity": activity, "window": window}, if_none_match=if_none_match)
         return result
 
     @overload
@@ -6155,6 +6304,10 @@ class ResponseOperationsMixin:
         view: Literal["full", "summary"] | None = None,
         limit: int | None = None,
         cursor: str | None = None,
+        outcome: Literal["win", "loss", "void", "pending"] | None = None,
+        category: str | None = None,
+        from_: str | None = None,
+        to: str | None = None,
         if_none_match: None = None,
     ) -> ApiResponse[GetPickOfTheDayArchiveResponse]: ...
 
@@ -6165,6 +6318,10 @@ class ResponseOperationsMixin:
         view: Literal["full", "summary"] | None = None,
         limit: int | None = None,
         cursor: str | None = None,
+        outcome: Literal["win", "loss", "void", "pending"] | None = None,
+        category: str | None = None,
+        from_: str | None = None,
+        to: str | None = None,
         if_none_match: str | None,
     ) -> ApiResponse[GetPickOfTheDayArchiveResponse] | ApiResponse[NotModifiedResponse]: ...
 
@@ -6174,6 +6331,10 @@ class ResponseOperationsMixin:
         view: Literal["full", "summary"] | None = None,
         limit: int | None = None,
         cursor: str | None = None,
+        outcome: Literal["win", "loss", "void", "pending"] | None = None,
+        category: str | None = None,
+        from_: str | None = None,
+        to: str | None = None,
         if_none_match: str | None = None,
     ) -> ApiResponse[GetPickOfTheDayArchiveResponse] | ApiResponse[NotModifiedResponse]:
         """Get the Pick of the Day track record.
@@ -6192,8 +6353,12 @@ class ResponseOperationsMixin:
             view: full (default) is every row with every field, plus days and hit_rate with its per-pick series. summary returns view, hit_rate without series, one page of short ...
             limit: Rows per page of picks, 1 to 200, default 50. An integer outside that range is clamped into it, like every list limit, and X-Effective-Query reports the limit ...
             cursor: The page.next_cursor of the previous page: the rows after it, newest first. A cursor is a position in the record, pick_date.pick_rank (YYYY-MM-DD.N), so a pick ...
+            outcome: Filter picks by settlement status (case-insensitive): win, loss, void, or pending. Filters picks before pagination, while days and hit_rate still describe the ...
+            category: Case-insensitive sport or league filter matched against each visible row's category (for example Basketball or Soccer) or display_category (for example NBA, ...
+            from_: Inclusive start product day (America/New_York) in YYYY-MM-DD form, filtering picks where pick_date >= from. Malformed dates or from > to return 400 bad_request ...
+            to: Inclusive end product day (America/New_York) in YYYY-MM-DD form, filtering picks where pick_date <= to. Malformed dates return 400 bad_request with ...
         """
-        result: ApiResponse[GetPickOfTheDayArchiveResponse] | ApiResponse[NotModifiedResponse] = self._call("getPickOfTheDayArchive", path_params={}, query={"view": view, "limit": limit, "cursor": cursor}, if_none_match=if_none_match)
+        result: ApiResponse[GetPickOfTheDayArchiveResponse] | ApiResponse[NotModifiedResponse] = self._call("getPickOfTheDayArchive", path_params={}, query={"view": view, "limit": limit, "cursor": cursor, "outcome": outcome, "category": category, "from": from_, "to": to}, if_none_match=if_none_match)
         return result
 
     @overload
@@ -6340,6 +6505,7 @@ class ResponseOperationsMixin:
         league: str | None = None,
         sort: Literal["edge", "pnl", "win_rate"] | None = None,
         limit: int | None = None,
+        execution_mode: list[ExecutionModeKind] | None = None,
         if_none_match: None = None,
     ) -> ApiResponse[GetSportLeaderboardResponse]: ...
 
@@ -6351,6 +6517,7 @@ class ResponseOperationsMixin:
         league: str | None = None,
         sort: Literal["edge", "pnl", "win_rate"] | None = None,
         limit: int | None = None,
+        execution_mode: list[ExecutionModeKind] | None = None,
         if_none_match: str | None,
     ) -> ApiResponse[GetSportLeaderboardResponse] | ApiResponse[NotModifiedResponse]: ...
 
@@ -6361,6 +6528,7 @@ class ResponseOperationsMixin:
         league: str | None = None,
         sort: Literal["edge", "pnl", "win_rate"] | None = None,
         limit: int | None = None,
+        execution_mode: list[ExecutionModeKind] | None = None,
         if_none_match: str | None = None,
     ) -> ApiResponse[GetSportLeaderboardResponse] | ApiResponse[NotModifiedResponse]:
         """Get a sport or league leaderboard.
@@ -6379,8 +6547,9 @@ class ResponseOperationsMixin:
             league: A league slug of the sport, for example premier-league or cs2, from GET /api/v1/leaderboard/leagues. Omit it for the sport board.
             sort: Ranking axis. Any other value returns 400 bad_request with error.param=sort.
             limit: Rows to return from the top of the board. Out-of-range values are clamped to 1..100.
+            execution_mode: Filter rows by deterministic execution-mode classification over settled sports and esports $20+ sample markets (since 2026-12-01, #37269). Repeatable and ...
         """
-        result: ApiResponse[GetSportLeaderboardResponse] | ApiResponse[NotModifiedResponse] = self._call("getSportLeaderboard", path_params={"sport": sport}, query={"league": league, "sort": sort, "limit": limit}, if_none_match=if_none_match)
+        result: ApiResponse[GetSportLeaderboardResponse] | ApiResponse[NotModifiedResponse] = self._call("getSportLeaderboard", path_params={"sport": sport}, query={"league": league, "sort": sort, "limit": limit, "execution_mode": execution_mode}, if_none_match=if_none_match)
         return result
 
     @overload
@@ -6407,9 +6576,9 @@ class ResponseOperationsMixin:
         ``GET /api/v1/leaderboard/categories`` (operationId ``listCategoryLeaders``).
 
         Every sports and esports category's top three edge leaders in one read, the board the
-        site's categories index shows. In each category, wallets are ranked as GET
-        /api/v1/leaderboard/categories/{slug} ranks them, by the 95% lower bound of their edge
-        over the price they paid; only wallets whose lower ...
+        site's categories index shows. In each category, non-automated S, A and B wallets are
+        ranked as GET /api/v1/leaderboard/categories/{slug} ranks them, by edge_shrunk
+        (Empirical-Bayes shrunk pre-kickoff edge over ...
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
@@ -6456,9 +6625,9 @@ class ResponseOperationsMixin:
         ``GET /api/v1/leaderboard/categories/{slug}`` (operationId ``getCategoryLeaderboard``).
 
         One sports or esports category's edge leaderboard, the board the site's category pages
-        show. Wallets are ranked by edge_lower_bound, the 95% lower bound of their edge over the
-        price they paid in the category, counted over independent events (independent_events
-        breaks ties, then the wallet). Only ...
+        show. Non-automated S, A and B wallets are ranked by edge_shrunk, the Empirical-Bayes
+        shrunk pre-kickoff edge over the price paid across independent events (falling back to
+        edge_lower_bound on rows awaiting ...
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
@@ -7138,9 +7307,9 @@ class ResponseOperationsMixin:
         ``GET /api/v1/market/{condition_id}/candles`` (operationId ``getMarketCandles``).
 
         Provider-first bucketed OHLC price candles for a market's outcome tokens, open or
-        resolved. resolution=5m and 1h read Polymarket's Data API /v2/prices-history at that
-        bucket width: Polymarket returns one price per bucket, so each such candle (basis
-        provider_bucket) has equal open/high/low/close, ...
+        resolved. resolution=5m and 1h backfill historical buckets in a single Polymarket CLOB
+        POST /batch-prices-history call (basis provider_bucket) and splice sub-second rolling
+        OHLC bars aggregated from live CLOB quotes ...
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
@@ -7717,10 +7886,10 @@ class ResponseOperationsMixin:
 
         ``GET /api/v1/games/{event_slug}`` (operationId ``getGame``).
 
-        The same game object GET /api/v1/games returns, for one event_slug, including the home,
-        draw and away market sides of a three-way game (soccer 1X2, a cricket match that can end
-        in a draw) and draw_offered. The slug is the identity the live_sports_updated webhook
-        pulse carries, so a receiver can ...
+        The game object GET /api/v1/games returns, for one event_slug, without sharp_money: this
+        route has no expand, and GET /api/v1/games/{event_slug}/sharp-money reads one game's
+        sharp money. It includes the home, draw and away market sides of a three-way game
+        (soccer 1X2, a cricket match that can end ...
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
@@ -7820,7 +7989,7 @@ class ResponseOperationsMixin:
         Where the graded money sits on a whole game, in one read: the S and A grade wallets' USD
         on each outcome (home, away and, for a 1X2 game, draw) summed across the game's markets,
         each outcome's integer share, the leader and wallet counts by grade, with the backend's
-        verdict on the split. wallets.b ...
+        verdict on the split. wallets.b, ...
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
@@ -9319,6 +9488,65 @@ class AsyncOperationsMixin:
         return result
 
     @overload
+    async def get_trader_copy_test(
+        self,
+        address: str,
+        *,
+        window: Literal["7d", "30d", "90d"] | None = None,
+        delay: Literal[60, 300] | None = None,
+        category: str | None = None,
+        phase: Literal["all", "pregame", "in_play"] | None = None,
+        side_rule: Literal["all_buys", "first_buy_per_market"] | None = None,
+        if_none_match: None = None,
+    ) -> GetTraderCopyTestResponse: ...
+
+    @overload
+    async def get_trader_copy_test(
+        self,
+        address: str,
+        *,
+        window: Literal["7d", "30d", "90d"] | None = None,
+        delay: Literal[60, 300] | None = None,
+        category: str | None = None,
+        phase: Literal["all", "pregame", "in_play"] | None = None,
+        side_rule: Literal["all_buys", "first_buy_per_market"] | None = None,
+        if_none_match: str | None,
+    ) -> GetTraderCopyTestResponse | NotModifiedResponse: ...
+
+    async def get_trader_copy_test(
+        self,
+        address: str,
+        *,
+        window: Literal["7d", "30d", "90d"] | None = None,
+        delay: Literal[60, 300] | None = None,
+        category: str | None = None,
+        phase: Literal["all", "pregame", "in_play"] | None = None,
+        side_rule: Literal["all_buys", "first_buy_per_market"] | None = None,
+        if_none_match: str | None = None,
+    ) -> GetTraderCopyTestResponse | NotModifiedResponse:
+        """Get a wallet's prospective follower copy test.
+
+        ``GET /api/v1/trader/{address}/copy-test`` (operationId ``getTraderCopyTest``).
+
+        Replays one wallet's Polymarket sports and esports large buys (5,000 USD+, side = 0)
+        against the live top-of-book asks recorded 60 and 300 seconds after each fill in
+        large_trade_follow_quotes, net of the market's taker fee (fee_rate * p * (1 - p) per
+        share). Prospective from coverage_from ...
+
+        Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
+        then returns ``NotModifiedResponse`` and your cached body is still current.
+
+        Query parameters:
+            window: Lookback window ending now: 7d, 30d (default), or 90d. Requesting 90d before 90 days have elapsed since coverage_from returns status no_coverage.
+            delay: Follower horizon in seconds: 60 or 300. Omit to return both +60s and +300s edge figures and confidence intervals.
+            category: Filter by sports or esports category (case-insensitive), matching GET /api/v1/large-trades/history. An out-of-scope category returns 400 bad_request with param ...
+            phase: Filter buys by game phase: pregame (strictly before kickoff), in_play (at or after kickoff), or all (default).
+            side_rule: Entry deduplication per market: all_buys (default) evaluates every large buy, while first_buy_per_market keeps only the earliest large buy per condition_id in ...
+        """
+        result: GetTraderCopyTestResponse | NotModifiedResponse = await self._call("getTraderCopyTest", path_params={"address": address}, query={"window": window, "delay": delay, "category": category, "phase": phase, "side_rule": side_rule}, if_none_match=if_none_match)
+        return result
+
+    @overload
     async def get_trader_markets(
         self,
         address: str,
@@ -10439,6 +10667,7 @@ class AsyncOperationsMixin:
         cursor: str | None = None,
         category: str | None = None,
         strategy: Literal["category_focused", "diversified", "high_activity", "mixed", "two_sided", "unclassified"] | None = None,
+        execution_mode: list[ExecutionModeKind] | None = None,
         sort: Literal["rank", "grade", "volume", "predictions", "pnl", "win_rate", "edge"] | None = None,
         dir: Literal["asc", "desc"] | None = None,
         activity: Literal["all", "active", "inactive"] | None = None,
@@ -10454,6 +10683,7 @@ class AsyncOperationsMixin:
         cursor: str | None = None,
         category: str | None = None,
         strategy: Literal["category_focused", "diversified", "high_activity", "mixed", "two_sided", "unclassified"] | None = None,
+        execution_mode: list[ExecutionModeKind] | None = None,
         sort: Literal["rank", "grade", "volume", "predictions", "pnl", "win_rate", "edge"] | None = None,
         dir: Literal["asc", "desc"] | None = None,
         activity: Literal["all", "active", "inactive"] | None = None,
@@ -10468,6 +10698,7 @@ class AsyncOperationsMixin:
         cursor: str | None = None,
         category: str | None = None,
         strategy: Literal["category_focused", "diversified", "high_activity", "mixed", "two_sided", "unclassified"] | None = None,
+        execution_mode: list[ExecutionModeKind] | None = None,
         sort: Literal["rank", "grade", "volume", "predictions", "pnl", "win_rate", "edge"] | None = None,
         dir: Literal["asc", "desc"] | None = None,
         activity: Literal["all", "active", "inactive"] | None = None,
@@ -10488,15 +10719,16 @@ class AsyncOperationsMixin:
 
         Query parameters:
             limit: Maximum number of ranked traders to return. Out-of-range values are clamped to 1..100.
-            cursor: Opaque lbv1_ pagination cursor from a prior response. It binds the finite score/address boundary to the effective category/strategy filters, and on a sorted ...
+            cursor: Opaque lbv1_ pagination cursor from a prior response. It binds the finite score/address boundary to the effective category, strategy and execution_mode ...
             category: Filter by category: a sport or esports bucket, matched case-insensitively. League values fold into their sport (NBA and NCAAB into Basketball, NFL into ...
             strategy: Filter by observed trading style. Current styles: two_sided, category_focused, high_activity, diversified, mixed, unclassified. Current styles count the ...
+            execution_mode: Filter by deterministic execution-mode classification over settled sports and esports $20+ sample markets (since 2026-12-01, #37269). Repeatable and ...
             sort: Order of the list, the sort columns of the site's leaderboard (/skill-leaderboard). rank (default) is the board's own order, the rank the site and the trader ...
             dir: Direction of sort. Omitted, each sort reads in its natural direction: rank 1 first for rank (asc), largest first for every other sort (desc). The opposite ...
             activity: Limit the list to wallets by recent trading, the site leaderboard's split. active: the wallet's last trade, as its current grade recorded it and aged to today, ...
             window: With sort=volume only: order by sports and esports USD volume over the last 1, 7 or 30 UTC days, today's trading so far included, on the same basis as the ...
         """
-        result: ListLeaderboardResponse | NotModifiedResponse = await self._call("listLeaderboard", path_params={}, query={"limit": limit, "cursor": cursor, "category": category, "strategy": strategy, "sort": sort, "dir": dir, "activity": activity, "window": window}, if_none_match=if_none_match)
+        result: ListLeaderboardResponse | NotModifiedResponse = await self._call("listLeaderboard", path_params={}, query={"limit": limit, "cursor": cursor, "category": category, "strategy": strategy, "execution_mode": execution_mode, "sort": sort, "dir": dir, "activity": activity, "window": window}, if_none_match=if_none_match)
         return result
 
     @overload
@@ -10554,6 +10786,10 @@ class AsyncOperationsMixin:
         view: Literal["full", "summary"] | None = None,
         limit: int | None = None,
         cursor: str | None = None,
+        outcome: Literal["win", "loss", "void", "pending"] | None = None,
+        category: str | None = None,
+        from_: str | None = None,
+        to: str | None = None,
         if_none_match: None = None,
     ) -> GetPickOfTheDayArchiveResponse: ...
 
@@ -10564,6 +10800,10 @@ class AsyncOperationsMixin:
         view: Literal["full", "summary"] | None = None,
         limit: int | None = None,
         cursor: str | None = None,
+        outcome: Literal["win", "loss", "void", "pending"] | None = None,
+        category: str | None = None,
+        from_: str | None = None,
+        to: str | None = None,
         if_none_match: str | None,
     ) -> GetPickOfTheDayArchiveResponse | NotModifiedResponse: ...
 
@@ -10573,6 +10813,10 @@ class AsyncOperationsMixin:
         view: Literal["full", "summary"] | None = None,
         limit: int | None = None,
         cursor: str | None = None,
+        outcome: Literal["win", "loss", "void", "pending"] | None = None,
+        category: str | None = None,
+        from_: str | None = None,
+        to: str | None = None,
         if_none_match: str | None = None,
     ) -> GetPickOfTheDayArchiveResponse | NotModifiedResponse:
         """Get the Pick of the Day track record.
@@ -10591,8 +10835,12 @@ class AsyncOperationsMixin:
             view: full (default) is every row with every field, plus days and hit_rate with its per-pick series. summary returns view, hit_rate without series, one page of short ...
             limit: Rows per page of picks, 1 to 200, default 50. An integer outside that range is clamped into it, like every list limit, and X-Effective-Query reports the limit ...
             cursor: The page.next_cursor of the previous page: the rows after it, newest first. A cursor is a position in the record, pick_date.pick_rank (YYYY-MM-DD.N), so a pick ...
+            outcome: Filter picks by settlement status (case-insensitive): win, loss, void, or pending. Filters picks before pagination, while days and hit_rate still describe the ...
+            category: Case-insensitive sport or league filter matched against each visible row's category (for example Basketball or Soccer) or display_category (for example NBA, ...
+            from_: Inclusive start product day (America/New_York) in YYYY-MM-DD form, filtering picks where pick_date >= from. Malformed dates or from > to return 400 bad_request ...
+            to: Inclusive end product day (America/New_York) in YYYY-MM-DD form, filtering picks where pick_date <= to. Malformed dates return 400 bad_request with ...
         """
-        result: GetPickOfTheDayArchiveResponse | NotModifiedResponse = await self._call("getPickOfTheDayArchive", path_params={}, query={"view": view, "limit": limit, "cursor": cursor}, if_none_match=if_none_match)
+        result: GetPickOfTheDayArchiveResponse | NotModifiedResponse = await self._call("getPickOfTheDayArchive", path_params={}, query={"view": view, "limit": limit, "cursor": cursor, "outcome": outcome, "category": category, "from": from_, "to": to}, if_none_match=if_none_match)
         return result
 
     @overload
@@ -10739,6 +10987,7 @@ class AsyncOperationsMixin:
         league: str | None = None,
         sort: Literal["edge", "pnl", "win_rate"] | None = None,
         limit: int | None = None,
+        execution_mode: list[ExecutionModeKind] | None = None,
         if_none_match: None = None,
     ) -> GetSportLeaderboardResponse: ...
 
@@ -10750,6 +10999,7 @@ class AsyncOperationsMixin:
         league: str | None = None,
         sort: Literal["edge", "pnl", "win_rate"] | None = None,
         limit: int | None = None,
+        execution_mode: list[ExecutionModeKind] | None = None,
         if_none_match: str | None,
     ) -> GetSportLeaderboardResponse | NotModifiedResponse: ...
 
@@ -10760,6 +11010,7 @@ class AsyncOperationsMixin:
         league: str | None = None,
         sort: Literal["edge", "pnl", "win_rate"] | None = None,
         limit: int | None = None,
+        execution_mode: list[ExecutionModeKind] | None = None,
         if_none_match: str | None = None,
     ) -> GetSportLeaderboardResponse | NotModifiedResponse:
         """Get a sport or league leaderboard.
@@ -10778,8 +11029,9 @@ class AsyncOperationsMixin:
             league: A league slug of the sport, for example premier-league or cs2, from GET /api/v1/leaderboard/leagues. Omit it for the sport board.
             sort: Ranking axis. Any other value returns 400 bad_request with error.param=sort.
             limit: Rows to return from the top of the board. Out-of-range values are clamped to 1..100.
+            execution_mode: Filter rows by deterministic execution-mode classification over settled sports and esports $20+ sample markets (since 2026-12-01, #37269). Repeatable and ...
         """
-        result: GetSportLeaderboardResponse | NotModifiedResponse = await self._call("getSportLeaderboard", path_params={"sport": sport}, query={"league": league, "sort": sort, "limit": limit}, if_none_match=if_none_match)
+        result: GetSportLeaderboardResponse | NotModifiedResponse = await self._call("getSportLeaderboard", path_params={"sport": sport}, query={"league": league, "sort": sort, "limit": limit, "execution_mode": execution_mode}, if_none_match=if_none_match)
         return result
 
     @overload
@@ -10806,9 +11058,9 @@ class AsyncOperationsMixin:
         ``GET /api/v1/leaderboard/categories`` (operationId ``listCategoryLeaders``).
 
         Every sports and esports category's top three edge leaders in one read, the board the
-        site's categories index shows. In each category, wallets are ranked as GET
-        /api/v1/leaderboard/categories/{slug} ranks them, by the 95% lower bound of their edge
-        over the price they paid; only wallets whose lower ...
+        site's categories index shows. In each category, non-automated S, A and B wallets are
+        ranked as GET /api/v1/leaderboard/categories/{slug} ranks them, by edge_shrunk
+        (Empirical-Bayes shrunk pre-kickoff edge over ...
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
@@ -10855,9 +11107,9 @@ class AsyncOperationsMixin:
         ``GET /api/v1/leaderboard/categories/{slug}`` (operationId ``getCategoryLeaderboard``).
 
         One sports or esports category's edge leaderboard, the board the site's category pages
-        show. Wallets are ranked by edge_lower_bound, the 95% lower bound of their edge over the
-        price they paid in the category, counted over independent events (independent_events
-        breaks ties, then the wallet). Only ...
+        show. Non-automated S, A and B wallets are ranked by edge_shrunk, the Empirical-Bayes
+        shrunk pre-kickoff edge over the price paid across independent events (falling back to
+        edge_lower_bound on rows awaiting ...
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
@@ -11537,9 +11789,9 @@ class AsyncOperationsMixin:
         ``GET /api/v1/market/{condition_id}/candles`` (operationId ``getMarketCandles``).
 
         Provider-first bucketed OHLC price candles for a market's outcome tokens, open or
-        resolved. resolution=5m and 1h read Polymarket's Data API /v2/prices-history at that
-        bucket width: Polymarket returns one price per bucket, so each such candle (basis
-        provider_bucket) has equal open/high/low/close, ...
+        resolved. resolution=5m and 1h backfill historical buckets in a single Polymarket CLOB
+        POST /batch-prices-history call (basis provider_bucket) and splice sub-second rolling
+        OHLC bars aggregated from live CLOB quotes ...
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
@@ -12116,10 +12368,10 @@ class AsyncOperationsMixin:
 
         ``GET /api/v1/games/{event_slug}`` (operationId ``getGame``).
 
-        The same game object GET /api/v1/games returns, for one event_slug, including the home,
-        draw and away market sides of a three-way game (soccer 1X2, a cricket match that can end
-        in a draw) and draw_offered. The slug is the identity the live_sports_updated webhook
-        pulse carries, so a receiver can ...
+        The game object GET /api/v1/games returns, for one event_slug, without sharp_money: this
+        route has no expand, and GET /api/v1/games/{event_slug}/sharp-money reads one game's
+        sharp money. It includes the home, draw and away market sides of a three-way game
+        (soccer 1X2, a cricket match that can end ...
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
@@ -12219,7 +12471,7 @@ class AsyncOperationsMixin:
         Where the graded money sits on a whole game, in one read: the S and A grade wallets' USD
         on each outcome (home, away and, for a 1X2 game, draw) summed across the game's markets,
         each outcome's integer share, the leader and wallet counts by grade, with the backend's
-        verdict on the split. wallets.b ...
+        verdict on the split. wallets.b, ...
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
@@ -13717,6 +13969,65 @@ class AsyncResponseOperationsMixin:
         return result
 
     @overload
+    async def get_trader_copy_test(
+        self,
+        address: str,
+        *,
+        window: Literal["7d", "30d", "90d"] | None = None,
+        delay: Literal[60, 300] | None = None,
+        category: str | None = None,
+        phase: Literal["all", "pregame", "in_play"] | None = None,
+        side_rule: Literal["all_buys", "first_buy_per_market"] | None = None,
+        if_none_match: None = None,
+    ) -> ApiResponse[GetTraderCopyTestResponse]: ...
+
+    @overload
+    async def get_trader_copy_test(
+        self,
+        address: str,
+        *,
+        window: Literal["7d", "30d", "90d"] | None = None,
+        delay: Literal[60, 300] | None = None,
+        category: str | None = None,
+        phase: Literal["all", "pregame", "in_play"] | None = None,
+        side_rule: Literal["all_buys", "first_buy_per_market"] | None = None,
+        if_none_match: str | None,
+    ) -> ApiResponse[GetTraderCopyTestResponse] | ApiResponse[NotModifiedResponse]: ...
+
+    async def get_trader_copy_test(
+        self,
+        address: str,
+        *,
+        window: Literal["7d", "30d", "90d"] | None = None,
+        delay: Literal[60, 300] | None = None,
+        category: str | None = None,
+        phase: Literal["all", "pregame", "in_play"] | None = None,
+        side_rule: Literal["all_buys", "first_buy_per_market"] | None = None,
+        if_none_match: str | None = None,
+    ) -> ApiResponse[GetTraderCopyTestResponse] | ApiResponse[NotModifiedResponse]:
+        """Get a wallet's prospective follower copy test.
+
+        ``GET /api/v1/trader/{address}/copy-test`` (operationId ``getTraderCopyTest``).
+
+        Replays one wallet's Polymarket sports and esports large buys (5,000 USD+, side = 0)
+        against the live top-of-book asks recorded 60 and 300 seconds after each fill in
+        large_trade_follow_quotes, net of the market's taker fee (fee_rate * p * (1 - p) per
+        share). Prospective from coverage_from ...
+
+        Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
+        then returns ``NotModifiedResponse`` and your cached body is still current.
+
+        Query parameters:
+            window: Lookback window ending now: 7d, 30d (default), or 90d. Requesting 90d before 90 days have elapsed since coverage_from returns status no_coverage.
+            delay: Follower horizon in seconds: 60 or 300. Omit to return both +60s and +300s edge figures and confidence intervals.
+            category: Filter by sports or esports category (case-insensitive), matching GET /api/v1/large-trades/history. An out-of-scope category returns 400 bad_request with param ...
+            phase: Filter buys by game phase: pregame (strictly before kickoff), in_play (at or after kickoff), or all (default).
+            side_rule: Entry deduplication per market: all_buys (default) evaluates every large buy, while first_buy_per_market keeps only the earliest large buy per condition_id in ...
+        """
+        result: ApiResponse[GetTraderCopyTestResponse] | ApiResponse[NotModifiedResponse] = await self._call("getTraderCopyTest", path_params={"address": address}, query={"window": window, "delay": delay, "category": category, "phase": phase, "side_rule": side_rule}, if_none_match=if_none_match)
+        return result
+
+    @overload
     async def get_trader_markets(
         self,
         address: str,
@@ -14837,6 +15148,7 @@ class AsyncResponseOperationsMixin:
         cursor: str | None = None,
         category: str | None = None,
         strategy: Literal["category_focused", "diversified", "high_activity", "mixed", "two_sided", "unclassified"] | None = None,
+        execution_mode: list[ExecutionModeKind] | None = None,
         sort: Literal["rank", "grade", "volume", "predictions", "pnl", "win_rate", "edge"] | None = None,
         dir: Literal["asc", "desc"] | None = None,
         activity: Literal["all", "active", "inactive"] | None = None,
@@ -14852,6 +15164,7 @@ class AsyncResponseOperationsMixin:
         cursor: str | None = None,
         category: str | None = None,
         strategy: Literal["category_focused", "diversified", "high_activity", "mixed", "two_sided", "unclassified"] | None = None,
+        execution_mode: list[ExecutionModeKind] | None = None,
         sort: Literal["rank", "grade", "volume", "predictions", "pnl", "win_rate", "edge"] | None = None,
         dir: Literal["asc", "desc"] | None = None,
         activity: Literal["all", "active", "inactive"] | None = None,
@@ -14866,6 +15179,7 @@ class AsyncResponseOperationsMixin:
         cursor: str | None = None,
         category: str | None = None,
         strategy: Literal["category_focused", "diversified", "high_activity", "mixed", "two_sided", "unclassified"] | None = None,
+        execution_mode: list[ExecutionModeKind] | None = None,
         sort: Literal["rank", "grade", "volume", "predictions", "pnl", "win_rate", "edge"] | None = None,
         dir: Literal["asc", "desc"] | None = None,
         activity: Literal["all", "active", "inactive"] | None = None,
@@ -14886,15 +15200,16 @@ class AsyncResponseOperationsMixin:
 
         Query parameters:
             limit: Maximum number of ranked traders to return. Out-of-range values are clamped to 1..100.
-            cursor: Opaque lbv1_ pagination cursor from a prior response. It binds the finite score/address boundary to the effective category/strategy filters, and on a sorted ...
+            cursor: Opaque lbv1_ pagination cursor from a prior response. It binds the finite score/address boundary to the effective category, strategy and execution_mode ...
             category: Filter by category: a sport or esports bucket, matched case-insensitively. League values fold into their sport (NBA and NCAAB into Basketball, NFL into ...
             strategy: Filter by observed trading style. Current styles: two_sided, category_focused, high_activity, diversified, mixed, unclassified. Current styles count the ...
+            execution_mode: Filter by deterministic execution-mode classification over settled sports and esports $20+ sample markets (since 2026-12-01, #37269). Repeatable and ...
             sort: Order of the list, the sort columns of the site's leaderboard (/skill-leaderboard). rank (default) is the board's own order, the rank the site and the trader ...
             dir: Direction of sort. Omitted, each sort reads in its natural direction: rank 1 first for rank (asc), largest first for every other sort (desc). The opposite ...
             activity: Limit the list to wallets by recent trading, the site leaderboard's split. active: the wallet's last trade, as its current grade recorded it and aged to today, ...
             window: With sort=volume only: order by sports and esports USD volume over the last 1, 7 or 30 UTC days, today's trading so far included, on the same basis as the ...
         """
-        result: ApiResponse[ListLeaderboardResponse] | ApiResponse[NotModifiedResponse] = await self._call("listLeaderboard", path_params={}, query={"limit": limit, "cursor": cursor, "category": category, "strategy": strategy, "sort": sort, "dir": dir, "activity": activity, "window": window}, if_none_match=if_none_match)
+        result: ApiResponse[ListLeaderboardResponse] | ApiResponse[NotModifiedResponse] = await self._call("listLeaderboard", path_params={}, query={"limit": limit, "cursor": cursor, "category": category, "strategy": strategy, "execution_mode": execution_mode, "sort": sort, "dir": dir, "activity": activity, "window": window}, if_none_match=if_none_match)
         return result
 
     @overload
@@ -14952,6 +15267,10 @@ class AsyncResponseOperationsMixin:
         view: Literal["full", "summary"] | None = None,
         limit: int | None = None,
         cursor: str | None = None,
+        outcome: Literal["win", "loss", "void", "pending"] | None = None,
+        category: str | None = None,
+        from_: str | None = None,
+        to: str | None = None,
         if_none_match: None = None,
     ) -> ApiResponse[GetPickOfTheDayArchiveResponse]: ...
 
@@ -14962,6 +15281,10 @@ class AsyncResponseOperationsMixin:
         view: Literal["full", "summary"] | None = None,
         limit: int | None = None,
         cursor: str | None = None,
+        outcome: Literal["win", "loss", "void", "pending"] | None = None,
+        category: str | None = None,
+        from_: str | None = None,
+        to: str | None = None,
         if_none_match: str | None,
     ) -> ApiResponse[GetPickOfTheDayArchiveResponse] | ApiResponse[NotModifiedResponse]: ...
 
@@ -14971,6 +15294,10 @@ class AsyncResponseOperationsMixin:
         view: Literal["full", "summary"] | None = None,
         limit: int | None = None,
         cursor: str | None = None,
+        outcome: Literal["win", "loss", "void", "pending"] | None = None,
+        category: str | None = None,
+        from_: str | None = None,
+        to: str | None = None,
         if_none_match: str | None = None,
     ) -> ApiResponse[GetPickOfTheDayArchiveResponse] | ApiResponse[NotModifiedResponse]:
         """Get the Pick of the Day track record.
@@ -14989,8 +15316,12 @@ class AsyncResponseOperationsMixin:
             view: full (default) is every row with every field, plus days and hit_rate with its per-pick series. summary returns view, hit_rate without series, one page of short ...
             limit: Rows per page of picks, 1 to 200, default 50. An integer outside that range is clamped into it, like every list limit, and X-Effective-Query reports the limit ...
             cursor: The page.next_cursor of the previous page: the rows after it, newest first. A cursor is a position in the record, pick_date.pick_rank (YYYY-MM-DD.N), so a pick ...
+            outcome: Filter picks by settlement status (case-insensitive): win, loss, void, or pending. Filters picks before pagination, while days and hit_rate still describe the ...
+            category: Case-insensitive sport or league filter matched against each visible row's category (for example Basketball or Soccer) or display_category (for example NBA, ...
+            from_: Inclusive start product day (America/New_York) in YYYY-MM-DD form, filtering picks where pick_date >= from. Malformed dates or from > to return 400 bad_request ...
+            to: Inclusive end product day (America/New_York) in YYYY-MM-DD form, filtering picks where pick_date <= to. Malformed dates return 400 bad_request with ...
         """
-        result: ApiResponse[GetPickOfTheDayArchiveResponse] | ApiResponse[NotModifiedResponse] = await self._call("getPickOfTheDayArchive", path_params={}, query={"view": view, "limit": limit, "cursor": cursor}, if_none_match=if_none_match)
+        result: ApiResponse[GetPickOfTheDayArchiveResponse] | ApiResponse[NotModifiedResponse] = await self._call("getPickOfTheDayArchive", path_params={}, query={"view": view, "limit": limit, "cursor": cursor, "outcome": outcome, "category": category, "from": from_, "to": to}, if_none_match=if_none_match)
         return result
 
     @overload
@@ -15137,6 +15468,7 @@ class AsyncResponseOperationsMixin:
         league: str | None = None,
         sort: Literal["edge", "pnl", "win_rate"] | None = None,
         limit: int | None = None,
+        execution_mode: list[ExecutionModeKind] | None = None,
         if_none_match: None = None,
     ) -> ApiResponse[GetSportLeaderboardResponse]: ...
 
@@ -15148,6 +15480,7 @@ class AsyncResponseOperationsMixin:
         league: str | None = None,
         sort: Literal["edge", "pnl", "win_rate"] | None = None,
         limit: int | None = None,
+        execution_mode: list[ExecutionModeKind] | None = None,
         if_none_match: str | None,
     ) -> ApiResponse[GetSportLeaderboardResponse] | ApiResponse[NotModifiedResponse]: ...
 
@@ -15158,6 +15491,7 @@ class AsyncResponseOperationsMixin:
         league: str | None = None,
         sort: Literal["edge", "pnl", "win_rate"] | None = None,
         limit: int | None = None,
+        execution_mode: list[ExecutionModeKind] | None = None,
         if_none_match: str | None = None,
     ) -> ApiResponse[GetSportLeaderboardResponse] | ApiResponse[NotModifiedResponse]:
         """Get a sport or league leaderboard.
@@ -15176,8 +15510,9 @@ class AsyncResponseOperationsMixin:
             league: A league slug of the sport, for example premier-league or cs2, from GET /api/v1/leaderboard/leagues. Omit it for the sport board.
             sort: Ranking axis. Any other value returns 400 bad_request with error.param=sort.
             limit: Rows to return from the top of the board. Out-of-range values are clamped to 1..100.
+            execution_mode: Filter rows by deterministic execution-mode classification over settled sports and esports $20+ sample markets (since 2026-12-01, #37269). Repeatable and ...
         """
-        result: ApiResponse[GetSportLeaderboardResponse] | ApiResponse[NotModifiedResponse] = await self._call("getSportLeaderboard", path_params={"sport": sport}, query={"league": league, "sort": sort, "limit": limit}, if_none_match=if_none_match)
+        result: ApiResponse[GetSportLeaderboardResponse] | ApiResponse[NotModifiedResponse] = await self._call("getSportLeaderboard", path_params={"sport": sport}, query={"league": league, "sort": sort, "limit": limit, "execution_mode": execution_mode}, if_none_match=if_none_match)
         return result
 
     @overload
@@ -15204,9 +15539,9 @@ class AsyncResponseOperationsMixin:
         ``GET /api/v1/leaderboard/categories`` (operationId ``listCategoryLeaders``).
 
         Every sports and esports category's top three edge leaders in one read, the board the
-        site's categories index shows. In each category, wallets are ranked as GET
-        /api/v1/leaderboard/categories/{slug} ranks them, by the 95% lower bound of their edge
-        over the price they paid; only wallets whose lower ...
+        site's categories index shows. In each category, non-automated S, A and B wallets are
+        ranked as GET /api/v1/leaderboard/categories/{slug} ranks them, by edge_shrunk
+        (Empirical-Bayes shrunk pre-kickoff edge over ...
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
@@ -15253,9 +15588,9 @@ class AsyncResponseOperationsMixin:
         ``GET /api/v1/leaderboard/categories/{slug}`` (operationId ``getCategoryLeaderboard``).
 
         One sports or esports category's edge leaderboard, the board the site's category pages
-        show. Wallets are ranked by edge_lower_bound, the 95% lower bound of their edge over the
-        price they paid in the category, counted over independent events (independent_events
-        breaks ties, then the wallet). Only ...
+        show. Non-automated S, A and B wallets are ranked by edge_shrunk, the Empirical-Bayes
+        shrunk pre-kickoff edge over the price paid across independent events (falling back to
+        edge_lower_bound on rows awaiting ...
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
@@ -15935,9 +16270,9 @@ class AsyncResponseOperationsMixin:
         ``GET /api/v1/market/{condition_id}/candles`` (operationId ``getMarketCandles``).
 
         Provider-first bucketed OHLC price candles for a market's outcome tokens, open or
-        resolved. resolution=5m and 1h read Polymarket's Data API /v2/prices-history at that
-        bucket width: Polymarket returns one price per bucket, so each such candle (basis
-        provider_bucket) has equal open/high/low/close, ...
+        resolved. resolution=5m and 1h backfill historical buckets in a single Polymarket CLOB
+        POST /batch-prices-history call (basis provider_bucket) and splice sub-second rolling
+        OHLC bars aggregated from live CLOB quotes ...
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
@@ -16514,10 +16849,10 @@ class AsyncResponseOperationsMixin:
 
         ``GET /api/v1/games/{event_slug}`` (operationId ``getGame``).
 
-        The same game object GET /api/v1/games returns, for one event_slug, including the home,
-        draw and away market sides of a three-way game (soccer 1X2, a cricket match that can end
-        in a draw) and draw_offered. The slug is the identity the live_sports_updated webhook
-        pulse carries, so a receiver can ...
+        The game object GET /api/v1/games returns, for one event_slug, without sharp_money: this
+        route has no expand, and GET /api/v1/games/{event_slug}/sharp-money reads one game's
+        sharp money. It includes the home, draw and away market sides of a three-way game
+        (soccer 1X2, a cricket match that can end ...
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
@@ -16617,7 +16952,7 @@ class AsyncResponseOperationsMixin:
         Where the graded money sits on a whole game, in one read: the S and A grade wallets' USD
         on each outcome (home, away and, for a 1X2 game, draw) summed across the game's markets,
         each outcome's integer share, the leader and wallet counts by grade, with the backend's
-        verdict on the split. wallets.b ...
+        verdict on the split. wallets.b, ...
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.

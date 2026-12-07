@@ -8,9 +8,9 @@ web/public/api/v1/openapi.json when it could be resolved, else None.
 from __future__ import annotations
 
 OPENAPI_SOURCE = "https://0xinsider.com/api/v1/openapi.json"
-OPENAPI_SHA256 = "5ec97fb22d584199321b569e4a4c1be014a3b591f0d5857ec11df227981c009f"
+OPENAPI_SHA256 = "9a3c065110a6357d7c8ce46319d7a271947eb762d2071e67f0e37d42d63a0ff3"
 OPENAPI_VERSION = "1.0.0"
-OPERATION_COUNT = 120
+OPERATION_COUNT = 121
 APP_REPOSITORY = "0xinsider/0xinsider"
 APP_SPEC_PATH = "web/public/api/v1/openapi.json"
 APP_COMMIT: str | None = None

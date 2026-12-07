@@ -61,8 +61,8 @@ __all__ = [
     "Candle",
     "CategoryLeader",
     "CategoryNumbers",
+    "CategorySkill",
     "CategorySkillModelReadiness",
-    "CategorySkillV2",
     "Clv",
     "ClvClose",
     "ClvClv",
@@ -194,10 +194,12 @@ __all__ = [
     "GameSharpMoney",
     "GameSharpMoneyAtKickoff1",
     "GameSharpMoneyAtKickoff1OutcomesItem",
+    "GameSharpMoneyLegSide",
     "GameSharpMoneyOutcomesItem",
-    "GameSharpMoneyOutcomesItemWallets",
+    "GameSharpMoneyOutcomesItemLegYesNo1",
     "GameSharpMoneySinceStart1",
     "GameSharpMoneySinceStart1OutcomesItem",
+    "GameSharpMoneyTopWallet",
     "GameSharpMoneyVerdict",
     "GameSharpMoneyVerdict1",
     "GameSharpMoneyVerdict2",
@@ -207,6 +209,7 @@ __all__ = [
     "GameSharpMoneyVerdict6",
     "GameSharpMoneyVerdict7",
     "GameSharpMoneyVerdict8",
+    "GameSharpMoneyWallets",
     "GameStatus",
     "GameTournament",
     "GameTournamentLocation",
@@ -265,6 +268,7 @@ __all__ = [
     "GetTraderCategoryRecordsResponse",
     "GetTraderClvResponse",
     "GetTraderContextResponse",
+    "GetTraderCopyTestResponse",
     "GetTraderExportSnapshotResponse",
     "GetTraderGradeAtResponse",
     "GetTraderMarketsResponse",
@@ -300,6 +304,7 @@ __all__ = [
     "LargeTradesInsertedData",
     "LargeTradesInsertedEvent",
     "LeaderboardEntry",
+    "LeaderboardExecutionMode",
     "LeaderboardLeagues",
     "LeaderboardLeaguesLeaguesItem",
     "LeaderboardPriceEdge",
@@ -315,6 +320,7 @@ __all__ = [
     "ListGameMarketsResponseDataItemSettlement",
     "ListGameMarketsResponseDataItemSharpMoney",
     "ListGameMarketsResponseDataItemSharpMoneyOutcomesItem",
+    "ListGameMarketsResponseDataItemSharpMoneyOutcomesItemWallets",
     "ListGameMarketsResponseDataItemTradingTerms",
     "ListGameMarketsResponseDataItemTradingTermsFeeSchedule1",
     "ListGameMarketsResponseDataItemTradingTermsRewardAllocationsItem",
@@ -439,7 +445,11 @@ __all__ = [
     "PickOfTheDayPublicSportsIdentity",
     "PickOfTheDayPublicSportsIdentityNoTeam",
     "PickOfTheDayPublicSportsIdentityYesTeam",
+    "PickOfTheDayPublishedData",
+    "PickOfTheDayPublishedEvent",
     "PickOfTheDayQualifyingExpert",
+    "PickOfTheDaySettledData",
+    "PickOfTheDaySettledEvent",
     "PickOfTheDayStats",
     "PickOfTheDayStatsBucket",
     "PickOfTheDayStatsDay",
@@ -455,6 +465,8 @@ __all__ = [
     "PickOfTheDayStatsStreaks",
     "PickOfTheDayStatsVoid",
     "PickOfTheDayUncommittedPayload",
+    "PickOfTheDayWithdrawnData",
+    "PickOfTheDayWithdrawnEvent",
     "PickSportsContext",
     "PickSportsTeam",
     "PlatformCapabilities",
@@ -494,6 +506,7 @@ __all__ = [
     "SettlementSubscriptionFilters",
     "SharpMoneyFlowDetectedData",
     "SharpMoneyFlowDetectedEvent",
+    "SingleGame",
     "SmartMoneyFlowDetectedEvent",
     "SmartMoneyFlowMarket",
     "SmartMoneyFlowMarketMarket",
@@ -530,6 +543,14 @@ __all__ = [
     "TraderClvMeasuredMarketCi95Cents1",
     "TraderContext",
     "TraderContextPositionSummary",
+    "TraderCopyTest",
+    "TraderCopyTestBuys",
+    "TraderCopyTestBuysSettledWithFollowQuote",
+    "TraderCopyTestEdgePoints",
+    "TraderCopyTestExamplesItem",
+    "TraderCopyTestFilters",
+    "TraderCopyTestInterval95",
+    "TraderCopyTestWindow",
     "TraderEntryPriceAnalysis",
     "TraderEntryPriceBucket",
     "TraderEntryPriceCoverage",
@@ -757,8 +778,8 @@ class Trader(_TraderRequired, total=False):
     # totals, performance and record counts; scaled_total_pnl is a legacy alias of total_pnl. Its measurement
     # basis and ...
     category_strengths: dict[str, Any]
-    # Deprecated since 2026-10-27 and never sent. These advanced risk and performance metrics covered every
-    # Polymarket market of the wallet, and wallet figures cover sports and esports markets only (#29589). ...
+    # Deprecated since 2026-10-27 (#22187, #29589) and never sent. These advanced risk and performance metrics
+    # covered every Polymarket market of the wallet, and wallet figures cover sports and esports markets only. ...
     quant_metrics: TraderQuantMetrics
     # When the wallet last traded: the later of its most recent recorded trade and its most recent trade seen on
     # Polymarket's live trade stream, which carries the taking side of each match and is written every 30 seconds
@@ -776,7 +797,7 @@ class Trader(_TraderRequired, total=False):
     # Current evidence for observed and known categories (expand=categories or expand[]=categories). Omitted
     # unless expanded. Includes insufficient, stale, unknown and degraded rows; absence of a category is not proof
     # of ...
-    category_records: list[CategorySkillV2]
+    category_records: list[CategorySkill]
     category_skill_model: CategorySkillModelReadiness
     # Edge over the price paid: the profile's Edge badge and the leaderboard's Edge measure (#32622). Present on
     # every read of a wallet with at least one settled sports or esports market of $20 or more at a known entry
@@ -986,16 +1007,17 @@ class TraderStrategy(_TraderStrategyRequired, total=False):
 
 
 class TraderQuantMetrics(TypedDict):
-    """Deprecated since 2026-10-27 and never sent. These advanced risk and performance metrics covered
-    every Polymarket market of the wallet, and wallet figures cover sports and esports markets only
-    (#29589). expand=quant_metrics is still accepted and adds nothing. For the sports and esports record
-    read pnl.in_scope here, and GET /api/v1/trader/{address}/pnl for its daily series. The member shape
-    below is what the object held before; it is kept so existing type declarations still compile."""
+    """Deprecated since 2026-10-27 (#22187, #29589) and never sent. These advanced risk and performance
+    metrics covered every Polymarket market of the wallet, and wallet figures cover sports and esports
+    markets only. expand=quant_metrics is still accepted and adds nothing. For execution style and pre-
+    kickoff edge read execution_mode and price_edge.pregame; for the sports and esports record read
+    pnl.in_scope here, and GET /api/v1/trader/{address}/pnl for its daily series. The member shape below
+    is what the object held before; it is kept so existing type declarations still compile."""
     # Trader smart score on a 0..100 display scale; higher is stronger. Null when unavailable.
     smart_score: float | None
-    # Copyability score, 0-100. Same base as smart_score minus penalties for traits that make a strategy hard to
-    # replicate: -20 if fewer than 50 markets traded, -15 if positions are highly concentrated, -15 if position
-    # sizing ...
+    # Deprecated since 2026-10-27 (#22187) and never sent: quant_metrics stopped returning data on 2026-10-27. Use
+    # execution_mode and price_edge.pregame to evaluate pre-kickoff directional wallets instead. Historical 0-100
+    # ...
     copy_score: float | None
     # Sharpe ratio over the trailing 30 days (risk-adjusted return; higher is better). Magnitude can be large for
     # small samples. null when insufficient history.
@@ -1169,11 +1191,11 @@ class TrustCompleteness(_TrustCompletenessRequired, total=False):
     detail: str
 
 
-class CategorySkillV2(TypedDict):
-    """Forward-only category evidence from observed Polymarket taker fills. Status is category eligibility,
-    not a global letter grade or a guarantee of positive edge. Scores are probability differences.
-    Unknown and degraded rows withhold scores. Coverage is partial; observation counts are not lifetime
-    market counts."""
+class CategorySkill(TypedDict):
+    """Forward-only category evidence from observed Polymarket taker fills in the [0.05, 0.85] pre-kickoff
+    forecasting band. Status is category eligibility, not a global letter grade or a guarantee of
+    positive edge. Scores are probability differences. Unknown and degraded rows withhold scores.
+    Coverage is partial; observation counts are not lifetime market counts."""
     status: Literal["live", "insufficient", "stale", "unknown", "degraded"] | str
     model_version: str
     taxonomy_version: str | None
@@ -1196,6 +1218,9 @@ class CategorySkillV2(TypedDict):
     edge_sd: float | None
     edge_se: float | None
     edge_lower_95: float | None
+    # Empirical-Bayes shrunk equal-event calibration edge pulled toward 0.0 across independent pre-kickoff events;
+    # null when status withholds scores or before the row's next projection pass.
+    edge_shrunk: float | None
     brier_event_avg: float | None
 
 
@@ -1725,6 +1750,117 @@ class TraderClvMeasured(TypedDict):
 class TraderClvMeasuredMarketCi95Cents1(TypedDict):
     high: float
     low: float
+
+
+class GetTraderCopyTestResponse(TypedDict):
+    object: Literal["trader_copy_test"]
+    data: TraderCopyTest
+    meta: ResponseMeta
+
+
+class _TraderCopyTestRequired(TypedDict):
+    address: str
+    buys: TraderCopyTestBuys
+    coverage_from: str
+    edge_points: TraderCopyTestEdgePoints
+    examples: list[TraderCopyTestExamplesItem]
+    filters: TraderCopyTestFilters
+    id: str
+    interval_95: TraderCopyTestInterval95
+    min_buys: int
+    status: Literal["measured", "not_enough_buys", "no_coverage", "unknown_wallet"] | str
+    window: TraderCopyTestWindow
+
+
+class TraderCopyTest(_TraderCopyTestRequired, total=False):
+    """Prospective follower copy test over one wallet's large buys (#37269)."""
+    execution_mode: LeaderboardExecutionMode
+    grade: Literal["S", "A", "B", "C", "D", "F"] | str
+    username: str
+
+
+class TraderCopyTestBuys(TypedDict):
+    settled: int
+    settled_50_50: int
+    settled_with_follow_quote: TraderCopyTestBuysSettledWithFollowQuote
+    total: int
+    with_follow_quote: TraderCopyTestBuysSettledWithFollowQuote
+
+
+_TraderCopyTestBuysSettledWithFollowQuoteFields = TypedDict("_TraderCopyTestBuysSettledWithFollowQuoteFields", {
+    "300": "int",
+    "60": "int",
+}, total=True)
+
+class TraderCopyTestBuysSettledWithFollowQuote(_TraderCopyTestBuysSettledWithFollowQuoteFields):
+    pass
+
+
+class _TraderCopyTestEdgePointsRequired(TypedDict):
+    at_wallet_price: float | None
+
+
+class TraderCopyTestEdgePoints(_TraderCopyTestEdgePointsRequired, total=False):
+    follower_300s_ask: float
+    follower_300s_ask_after_fee: float
+    follower_60s_ask: float
+    follower_60s_ask_after_fee: float
+
+
+class _TraderCopyTestExamplesItemRequired(TypedDict):
+    market: str
+    outcome: str
+    pre_kickoff: bool | None
+    price_300s: float | None
+    price_60s: float | None
+    settled: float | None
+    # Format: date-time.
+    traded_at: str
+    wallet_price: float
+
+
+class TraderCopyTestExamplesItem(_TraderCopyTestExamplesItemRequired, total=False):
+    event_slug: str
+    fee_rate: float
+
+
+class _LeaderboardExecutionModeRequired(TypedDict):
+    mode: ExecutionModeKind
+    # Settled sports and esports $20+ sample markets backing this classification (at least 5).
+    resolved_markets: int
+    # Share of resolved_markets where the wallet bought shares on both outcomes, 0-1, rounded to 4 decimal places.
+    two_sided_share: float
+
+
+class LeaderboardExecutionMode(_LeaderboardExecutionModeRequired, total=False):
+    """Compact execution-mode classification on leaderboard rows (#37269), computed from the same settled
+    sports and esports $20+ sample rules as TraderExecutionMode (#37253). Present from 5 resolved sample
+    markets; omitted below 5."""
+    # Share of one-sided calibration sample markets whose last fill preceded kickoff, 0-1, rounded to 4 decimal
+    # places. Omitted when the wallet has 0 one-sided calibration sample markets.
+    pregame_share: float
+
+
+class TraderCopyTestFilters(TypedDict):
+    category: str | None
+    delay: int | None
+    phase: Literal["all", "pregame", "in_play"] | str
+    side_rule: Literal["all_buys", "first_buy_per_market"] | str
+
+
+class TraderCopyTestInterval95(TypedDict, total=False):
+    follower_300s_ask_after_fee: list[float]
+    follower_60s_ask_after_fee: list[float]
+
+
+_TraderCopyTestWindowFields = TypedDict("_TraderCopyTestWindowFields", {
+    "from": "str",
+    "preset": "Literal[\"7d\", \"30d\", \"90d\"] | str",
+    "to": "str",
+}, total=True)
+
+class TraderCopyTestWindow(_TraderCopyTestWindowFields):
+    pass
 
 
 class _GetTraderMarketsResponseRequired(TypedDict):
@@ -3181,6 +3317,10 @@ class LeaderboardEntry(_LeaderboardEntryRequired, total=False):
     # value a sort=volume&window= page is ordered by. Sent on every entry of a page with window, and only there.
     # Until ...
     window_volume: LeaderboardWindowVolume
+    # Additive (since 2026-12-01, #37269): deterministic execution-mode classification over the wallet's settled
+    # sports and esports $20+ sample markets (pregame_directional, in_play, two_sided, endgame_harvester, or
+    # mixed). ...
+    execution_mode: LeaderboardExecutionMode
 
 
 class _LeaderboardPriceEdgeRequired(TypedDict):
@@ -3254,10 +3394,10 @@ class LeaderboardResponseMeta(_LeaderboardResponseMetaRequired, total=False):
 
 class LeaderboardSummary(TypedDict):
     """The whole board's totals, the counts the 0xinsider leaderboard page shows (#32737), read with the
-    ranking snapshot the page is served at. Sent on every page of a request with no category and no
-    strategy, whatever its sort, dir and activity, which order or split the same wallets. Omitted on a
-    category or strategy page, which lists a subset these totals do not describe, and while the ranking
-    has no totals for the served generation."""
+    ranking snapshot the page is served at. Sent on every page of a request with no category, strategy
+    or execution_mode, whatever its sort, dir and activity, which order or split the same wallets.
+    Omitted on a category, strategy or execution_mode page, which lists a subset these totals do not
+    describe, and while the ranking has no totals for the served generation."""
     # Ranked wallets on the board: the wallets the unfiltered list pages through.
     ranked_total: int
     # Ranked wallets by grade. Every ranked wallet is graded S, A or B, so the three sum to ranked_total.
@@ -5320,6 +5460,10 @@ class TrendingWallet(_TrendingWalletRequired, total=False):
     all_time_score: float
     # Format: date-time.
     last_synced: str
+    # Additive (since 2026-12-01, #37269): deterministic execution-mode classification over the wallet's settled
+    # sports and esports $20+ sample markets. Present from 5 resolved sample markets; omitted when the wallet has
+    # ...
+    execution_mode: LeaderboardExecutionMode
 
 
 class TrendingWalletDailyPnlSeriesItem(TypedDict):
@@ -5415,7 +5559,7 @@ class SportLeaderboardLeague1(TypedDict):
     slug: str
 
 
-class SportLeaderboardRowsItem(TypedDict):
+class _SportLeaderboardRowsItemRequired(TypedDict):
     # Lowercase proxy wallet.
     address: str
     # What the wallet paid, USD, for the settled markets pnl counts. null when any of them has no stored cost,
@@ -5473,6 +5617,12 @@ class SportLeaderboardRowsItem(TypedDict):
     category_numbers: CategoryNumbers
 
 
+class SportLeaderboardRowsItem(_SportLeaderboardRowsItemRequired, total=False):
+    # Additive (#37269): deterministic execution-mode classification over the wallet's settled sports and esports
+    # $20+ sample markets, present from 5 resolved sample markets and omitted below 5.
+    execution_mode: LeaderboardExecutionMode
+
+
 class SportLeaderboardRowsItemPriceEdge1(TypedDict):
     # Mean entry price paid, 0-1.
     avg_price: float
@@ -5511,6 +5661,8 @@ class CategoryLeader(TypedDict):
     # Format: date-time.
     as_of: str
     category: str
+    # Unshrunk 95% lower confidence bound of the category calibration edge; used as the fallback ranking key only
+    # on rows awaiting recompute.
     edge_lower_bound: float | None
     grade: Literal["S", "A", "B", "C", "D", "F"] | str | None
     id: str
@@ -5524,6 +5676,9 @@ class CategoryLeader(TypedDict):
     win_rate: float | None
     # Whether n_resolved, win_rate and pnl take the wallet's latest settlements (#36089).
     category_numbers: CategoryNumbers
+    # Empirical-Bayes shrunk pre-kickoff calibration edge pulled toward 0.0 across independent events; primary
+    # ranking key when computed (null on rows awaiting recompute).
+    edge_shrunk: float | None
 
 
 class _GetCategoryLeaderboardResponseRequired(TypedDict):
@@ -5535,9 +5690,8 @@ class _GetCategoryLeaderboardResponseRequired(TypedDict):
 
 class GetCategoryLeaderboardResponse(_GetCategoryLeaderboardResponseRequired, total=False):
     next_cursor: str
-    # Wallets in the category whose edge lower bound is above zero, Wallets in the full walk across every page:
-    # those in the category, under this request's active_within and min_events, whose edge lower bound is above
-    # zero. ...
+    # Wallets in the full walk across every page: those in the category, under this request's active_within and
+    # min_events, that clear the positive edge floor. The same on every page.
     total: int
 
 
@@ -5713,8 +5867,8 @@ class ExploreGroup(TypedDict):
     # Markets in the event cluster, ranked by volume with condition_id as the tie-breaker. The selected
     # representative is retained within the 12-market cap.
     markets: list[ExploreMarket]
-    # The volume of the group's highest-volume market, which is markets[0]: the same figure as that market's
-    # volume, Polymarket's cumulative taker volume in shares rather than cash. Null when unavailable.
+    # Event-level traded volume in shares from Polymarket when available on any grouped market, otherwise the sum
+    # of the grouped markets' volumes in shares. Null when unavailable.
     rep_volume: float | None
     # Canonical key since #16304; rep_whales is its deprecated spelling, emitted beside it with the same value
     # until its sunset on 2027-02-01 (#29352).
@@ -6108,7 +6262,7 @@ class HolderCategoryEvidence(_HolderCategoryEvidenceRequired, total=False):
     """Current category evidence, independent of the global grade. Pick of the Day stamps only the served
     display roster; frozen entry snapshots remain unchanged."""
     canonical_category: str
-    skill: CategorySkillV2
+    skill: CategorySkill
 
 
 class _MarketHoldersMarketRequired(TypedDict):
@@ -6808,16 +6962,16 @@ class _MarketCandlesRequired(TypedDict):
 
 class MarketCandles(_MarketCandlesRequired, total=False):
     """Provider-first bucketed OHLC price candles for a market's outcome tokens (open and resolved
-    markets): 5m and 1h from Polymarket's /v2/prices-history buckets, 1d and 1w from our stored copy of
-    its price history."""
+    markets): 5m and 1h from Polymarket CLOB batch-prices-history spliced with sub-second live CLOB OHLC
+    bars, 1d and 1w from stored daily history plus open-market live 1d CLOB bars."""
     # 5m and 1h only: the first bucket start the read covers, unix seconds. Every candle has t at or after it.
     # Format: int64.
     window_start: int
     # 5m and 1h only: the end of the covered window, unix seconds, exclusive. Every candle has t before it. A
     # bucket inside the window with no candle had no Polymarket price; nothing is filled in. Format: int64.
     window_end: int
-    # 5m and 1h only: when Polymarket's series was read. A window that reaches the present, or holds a
-    # provisional_minutes candle, is re-read after at most 60 seconds. Format: date-time.
+    # 5m and 1h only: newest live CLOB observation or batch-prices-history backfill instant behind the series.
+    # Format: date-time.
     observed_at: str
 
 
@@ -6849,14 +7003,14 @@ class _CandleRequired(TypedDict):
 
 class Candle(_CandleRequired, total=False):
     """One bucketed OHLC price candle. Prices are in provider [0, 1] units: truncated to 4 decimals at 1d
-    and 1w, unrounded at 5m and 1h. At 5m and 1h, basis says which Polymarket series the candle comes
-    from: provider_bucket is Polymarket's own bucket price, so open, high, low and close are equal;
-    provisional_minutes is built from Polymarket's 60-second prices in a bucket it has not published
-    yet."""
-    # 5m and 1h only; absent at 1d and 1w. provider_bucket: Polymarket's own five-minute or hourly bucket, one
-    # price, so o=h=l=c. provisional_minutes: a bucket after Polymarket's newest published one, in a window that
-    # ended ...
-    basis: Literal["provider_bucket", "provisional_minutes"] | str
+    and 1w, unrounded at 5m and 1h. basis names the candle's provenance: provider_bucket is Polymarket's
+    historical bucket price, live_clob is aggregated from live CLOB quotes and trades with real intra-
+    bucket open/high/low/close wicks, and provisional_minutes is built from Polymarket's 60-second
+    prices."""
+    # Present on 5m and 1h candles and on open-market 1d/1w candles enriched with live CLOB ticks; absent on
+    # stored-only 1d and 1w candles. provider_bucket: Polymarket's historical five-minute or hourly bucket from
+    # CLOB ...
+    basis: Literal["provider_bucket", "provisional_minutes", "live_clob"] | str
 
 
 class GetMarketCloseResponse(TypedDict):
@@ -7819,10 +7973,10 @@ class GameSharpMoney(TypedDict):
     # dollars, while lifecycle is in_play. Each wallet's in-play sells offset its in-play buys on the same outcome
     # (floored ...
     since_start: GameSharpMoneySinceStart1 | None
-    # Why verdict.kind is no_clear_lean (#36857, #36883, #37275). divided: S and A wallets disagree, either a side
-    # other than the money leader holds at least $500 from at least 2 more S and A wallets than the leader, or a
+    # Why the verdict named no side (#36857, #36883, #37275, #37343). On no_clear_lean, divided: S and A wallets
+    # disagree, either a side other than the money leader holds at least $500 from at least 2 more S and A wallets
     # ...
-    no_lean_reason: Literal["aligned", "divided"] | str | None
+    no_lean_reason: Literal["aligned", "divided", "too_few_wallets"] | str | None
 
 
 class GameSharpMoneyOutcomesItem(TypedDict):
@@ -7834,17 +7988,79 @@ class GameSharpMoneyOutcomesItem(TypedDict):
     # provider ...
     side: Literal["home", "draw", "away", None] | str | None
     usd: float
-    wallets: GameSharpMoneyOutcomesItemWallets
+    # Wallets holding this outcome, by grade: usd counts s and a; b, c, d and f hold it and their money is not
+    # counted.
+    wallets: GameSharpMoneyWallets
     # The most one S or A wallet holds of usd, on the same basis, never above usd (#36883). Published while
     # lifecycle is live and usd > 0; null when usd is 0, when lifecycle is in_play, ended, settled or
     # indeterminate, or ...
     top_wallet_usd: float | None
+    # The S or A wallet behind top_wallet_usd: the one holding the largest part of usd, not the first holder by
+    # grade (#37330). null whenever top_wallet_usd is null.
+    top_wallet: GameSharpMoneyTopWallet | None
+    # This outcome's price as a share of the game's outcomes, 0 to 1: its implied probability over the sum of
+    # every outcome's, the price divergence is measured against (#37330). Published while lifecycle is live and
+    # the money ...
+    price_share: float | None
+    # How far this outcome's share of the graded USD sits from price_share, as a fraction from -1 to 1 at full
+    # precision; above 0 when the money is heavier than the price (#37330). The share is usd over the attributed
+    # graded ...
+    divergence: float | None
+    # S and A shares that pay $1 each if this outcome wins, at full precision (#37330). A two-way game counts one
+    # side of its market. A three-way game counts this outcome's Yes shares plus the No shares of every other ...
+    shares: float | None
+    # A three-way game's outcome, its own market's Yes and No money held apart (#37330, #37352). The outcome's usd
+    # is its Yes money plus a price-weighted part of the other outcomes' No money; yes and no show its own
+    # market's ...
+    leg_yes_no: GameSharpMoneyOutcomesItemLegYesNo1 | None
 
 
-class GameSharpMoneyOutcomesItemWallets(TypedDict):
+class GameSharpMoneyWallets(TypedDict):
+    """Wallet counts by grade. c, d and f are null together when the read did not count the lower grades
+    (#37330): unknown, never zero."""
+    s: int
     a: int
     b: int
-    s: int
+    c: int | None
+    d: int | None
+    f: int | None
+
+
+class GameSharpMoneyTopWallet(TypedDict):
+    """The S or A wallet holding the largest part of a side's graded money (#37330)."""
+    # The wallet's address.
+    address: str
+    # Its display name; null when it has none.
+    name: str | None
+    # Its grade: only S and A wallets' money is counted.
+    grade: Literal["S", "A"] | str
+
+
+class GameSharpMoneyOutcomesItemLegYesNo1(TypedDict):
+    yes: GameSharpMoneyLegSide
+    no: GameSharpMoneyLegSide
+
+
+class GameSharpMoneyLegSide(TypedDict):
+    """One token of a three-way outcome's own market, its Yes or its No (#37330)."""
+    # S and A USD held in this token, at full precision. On a settled game, the realized profit of the S and A
+    # wallets that held this token and redeemed it in profit, 0 on that market's losing token (#37352).
+    usd: float
+    # Integer share of the game's pool of the same token: this token's usd over the sum of every outcome's Yes
+    # usd, or No usd; the three sum to 100. 0 on every outcome unless lifecycle is live, and when the pool holds
+    # no ...
+    pct: int
+    # S and A shares of this token, at full precision; null when lifecycle is settled (nobody holds tokens) or
+    # when not counted.
+    shares: float | None
+    # The most one S or A wallet holds of this token, in USD at full precision. Published while lifecycle is live
+    # and usd > 0; null otherwise.
+    top_wallet_usd: float | None
+    # The wallet behind top_wallet_usd; null whenever top_wallet_usd is null.
+    top_wallet: GameSharpMoneyTopWallet | None
+    # Wallets holding this token, by grade: usd counts s and a. On a settled game, the wallets that held this
+    # token and redeemed it in profit.
+    wallets: GameSharpMoneyWallets
 
 
 class GameSharpMoneyVerdict1(TypedDict):
@@ -7895,6 +8111,7 @@ class GameSharpMoneyAtKickoff1(TypedDict):
     trader_count: int
     verdict: GameSharpMoneyVerdict
     money_grades: list[Literal["S", "A", "B", "C", "D", "F"] | str]
+    no_lean_reason: Literal["aligned", "divided", "too_few_wallets"] | str | None
 
 
 class GameSharpMoneyAtKickoff1OutcomesItem(TypedDict):
@@ -7916,6 +8133,7 @@ class GameSharpMoneySinceStart1(TypedDict):
     since: str
     trader_count: int
     verdict: GameSharpMoneyVerdict
+    no_lean_reason: Literal["aligned", "divided", "too_few_wallets"] | str | None
 
 
 class GameSharpMoneySinceStart1OutcomesItem(TypedDict):
@@ -8074,10 +8292,70 @@ class GamesCoverage(TypedDict):
 
 class GetGameResponse(TypedDict):
     object: Literal["game"]
-    data: Game
+    data: SingleGame
     # When this read assembled the catalog. Per-source vintage is on freshness. Format: date-time.
     as_of: str
     meta: ResponseMeta
+
+
+class _SingleGameRequired(TypedDict):
+    object: Literal["game"]
+    # The game's identity, for example mlb-mil-cin-2026-06-22. The same key the live_sports_updated webhook pulse
+    # carries and the same key /api/v1/games/{event_slug} takes.
+    event_slug: str
+    status: GameStatus
+    # Both sides, in the provider's own order. That order states no home or away: Polymarket lists the away team
+    # first in US leagues and the home team first in soccer. Read a market's side for home and away. Empty when
+    # the ...
+    competitors: list[GameCompetitor]
+    # Whether this read includes a market classified as paying on a draw, including the independent draw leg of a
+    # soccer 1X2 event or of a cricket match that can end in a draw. Read this instead of assuming a two-outcome
+    # ...
+    draw_offered: bool
+    # The game's winner markets the sports board binds to its sides (the moneyline, or the three legs of a game
+    # that can end in a draw: a soccer 1X2 event, or a Test or first-class cricket match), ordered by
+    # condition_id. ...
+    markets: list[GameMarket]
+    freshness: GameFreshness
+    coverage: GameCoverage
+    # The game's page on 0xinsider.
+    url: str
+
+
+class SingleGame(_SingleGameRequired, total=False):
+    """One game as GET /api/v1/games/{event_slug} returns it: the Game object GET /api/v1/games lists,
+    without sharp_money, which only that list fills, on expand=sharp_money. GET
+    /api/v1/games/{event_slug}/sharp-money reads one game's sharp money."""
+    # The provider's Gamma gameId, as a string. Omitted when the canonical owner has no single value for this
+    # slug: the provider stamps one gameId across an event's derivative siblings, so an ambiguous read is reported
+    # as ...
+    game_id: str
+    # The canonical sport bucket, for example Soccer or Table Tennis. Omitted when neither the board scope nor the
+    # provider category names one.
+    sport: str
+    # The league tag, for example nfl or epl. Omitted for a sport served as one whole bucket with no league scope.
+    league: str
+    # The provider's event title, served while the board carries the game. Omitted when the provider sent none,
+    # and on a game served from its stored record (freshness.source stored), which keeps no event title;
+    # competitors ...
+    title: str
+    # Kickoff in UTC, as the provider supplied it. Omitted when the provider published none; coverage.schedule
+    # then reads unavailable. Format: date-time.
+    scheduled_at: str
+    # The esports series length, for example Bo3. Omitted for everything else.
+    series_format: str
+    # The game's traded volume, with its source, basis, unit and observation clock. A client can rank or filter
+    # games by volume.value. A live or upcoming game carries the figure the sports board holds for it. A game read
+    # from ...
+    volume: GameVolume
+    # A tennis game's tournament edition: its tier, city and country, venue time zone and official dates, from
+    # 0xinsider's reviewed registry, the same facts the game's page states. Omitted outside tennis, on a finished
+    # game ...
+    tournament: GameTournament
+    # An esports series' maps, each with its score per competitor and its result, the map in play, and when the
+    # reading behind them was taken. The same per-map state the game's page shows. Present on every esports game,
+    # ...
+    map_state: GameMapState
 
 
 class _ListGameMarketsResponseRequired(TypedDict):
@@ -8162,7 +8440,13 @@ class ListGameMarketsResponseDataItemSharpMoney(TypedDict):
 class ListGameMarketsResponseDataItemSharpMoneyOutcomesItem(TypedDict):
     index: int
     usd: float
-    wallets: GameSharpMoneyOutcomesItemWallets
+    wallets: ListGameMarketsResponseDataItemSharpMoneyOutcomesItemWallets
+
+
+class ListGameMarketsResponseDataItemSharpMoneyOutcomesItemWallets(TypedDict):
+    a: int
+    b: int
+    s: int
 
 
 class ListGameMarketsResponseDataItemSettlement(TypedDict):
@@ -8570,7 +8854,7 @@ class WebhookEndpoint(_WebhookEndpointRequired, total=False):
     verification: WebhookVerification
 
 
-WebhookEventType = Union[Literal["large_trade_inserted_v2", "large_trades_inserted", "whale_trades_inserted", "live_sports_updated", "trader_synced", "whale_trader_synced", "large_positions_updated", "wallet_grade_changed", "suspicious_trade_flagged", "insider_radar_flag_raised", "sharp_money_flow_detected", "smart_money_flow_detected", "export_job_ready", "export_job_failed", "export_job_expired", "export_job_cancelled", "market_price_moved", "market_settled"], str]
+WebhookEventType = Union[Literal["large_trade_inserted_v2", "large_trades_inserted", "whale_trades_inserted", "live_sports_updated", "trader_synced", "whale_trader_synced", "large_positions_updated", "wallet_grade_changed", "suspicious_trade_flagged", "insider_radar_flag_raised", "sharp_money_flow_detected", "smart_money_flow_detected", "export_job_ready", "export_job_failed", "export_job_expired", "export_job_cancelled", "market_price_moved", "market_settled", "pick_of_the_day_published", "pick_of_the_day_settled", "pick_of_the_day_withdrawn"], str]
 
 
 class LargeTradeSubscriptionFilters(TypedDict, total=False):
@@ -11086,6 +11370,124 @@ class MarketSettledEvent(TypedDict):
     data: MarketSettledData
 
 
+class PickOfTheDayPublishedEvent(TypedDict):
+    """Fires once per slot when a Pick of the Day selection is published and sealed before kickoff.
+    Delivered only to active endpoints whose owner plan covers required_tier: Pro and Max receive free
+    and pro selections, and Max alone receives max selections."""
+    # Stable event id, identical across retries of the same logical event.
+    id: str
+    type: Literal["pick_of_the_day_published"]
+    # When the producer recorded the event; for a trade event, the fill time. Retries resend the same body, so it
+    # is not the time of the attempt. Format: date-time.
+    created_at: str
+    data: PickOfTheDayPublishedData
+
+
+class PickOfTheDayPublishedData(TypedDict):
+    """`pick_of_the_day_published` webhook data, also the `pick_of_the_day_published` frame on GET
+    /api/v1/stream: a Pick of the Day selection published and sealed before kickoff. Delivered only when
+    the subscriber's plan covers required_tier (Pro and Max receive free and pro selections; Max alone
+    receives max selections)."""
+    backed_outcome_index: int
+    backed_side: str
+    category: str
+    condition_id: str
+    display_category: str
+    # Format: date-time.
+    kickoff: str | None
+    market_slug: str | None
+    matchup: str
+    permalink: str
+    # Format: date.
+    pick_date: str
+    pick_id: int
+    pick_rank: int
+    # Format: date-time.
+    published_at: str
+    release_price: float | None
+    required_tier: Literal["free", "pro", "max"] | str
+
+
+class PickOfTheDaySettledEvent(TypedDict):
+    """Fires once when a published Pick of the Day selection transitions from pending to a terminal outcome
+    (win, loss or void). Settled selections are part of the public track record, so active Pro and Max
+    endpoints receive every settled slot."""
+    # Stable event id, identical across retries of the same logical event.
+    id: str
+    type: Literal["pick_of_the_day_settled"]
+    # When the producer recorded the event; for a trade event, the fill time. Retries resend the same body, so it
+    # is not the time of the attempt. Format: date-time.
+    created_at: str
+    data: PickOfTheDaySettledData
+
+
+class PickOfTheDaySettledData(TypedDict):
+    """`pick_of_the_day_settled` webhook data, also the `pick_of_the_day_settled` frame on GET
+    /api/v1/stream: a published Pick of the Day selection transitioned from pending to win, loss or
+    void. Delivered to active Pro and Max subscribers across all slots."""
+    backed_outcome_index: int
+    backed_side: str
+    category: str
+    condition_id: str
+    display_category: str
+    # Format: date-time.
+    kickoff: str | None
+    market_slug: str | None
+    matchup: str
+    outcome: Literal["win", "loss", "void"] | str
+    permalink: str
+    # Format: date.
+    pick_date: str
+    pick_id: int
+    pick_rank: int
+    # Format: date-time.
+    published_at: str
+    release_price: float | None
+    required_tier: Literal["free", "pro", "max"] | str
+    # Format: date-time.
+    settled_at: str
+    unit_score: float | None
+
+
+class PickOfTheDayWithdrawnEvent(TypedDict):
+    """Fires once when a published Pick of the Day recommendation is withdrawn (for example after an
+    explicit provider match cancellation). Active Pro and Max endpoints receive every withdrawn slot."""
+    # Stable event id, identical across retries of the same logical event.
+    id: str
+    type: Literal["pick_of_the_day_withdrawn"]
+    # When the producer recorded the event; for a trade event, the fill time. Retries resend the same body, so it
+    # is not the time of the attempt. Format: date-time.
+    created_at: str
+    data: PickOfTheDayWithdrawnData
+
+
+class PickOfTheDayWithdrawnData(TypedDict):
+    """`pick_of_the_day_withdrawn` webhook data, also the `pick_of_the_day_withdrawn` frame on GET
+    /api/v1/stream: a published Pick of the Day recommendation was withdrawn. Delivered to active Pro
+    and Max subscribers across all slots."""
+    backed_outcome_index: int
+    backed_side: str
+    category: str
+    condition_id: str
+    display_category: str
+    # Format: date-time.
+    kickoff: str | None
+    market_slug: str | None
+    matchup: str
+    permalink: str
+    # Format: date.
+    pick_date: str
+    pick_id: int
+    pick_rank: int
+    # Format: date-time.
+    published_at: str
+    release_price: float | None
+    required_tier: Literal["free", "pro", "max"] | str
+    withdrawal_reason: Literal["provider_game_cancelled", "published_after_kickoff"] | str
+    # Format: date-time.
+    withdrawn_at: str
+
+
 class SharpMoneyFlowDetectedEvent(TypedDict):
     """Fires when ranked-trader net flow on a market crosses the sharp-money flow threshold (up or down).
     Successor spelling of smart_money_flow_detected: the same event, delivered as `type:
@@ -11226,4 +11628,4 @@ class WhaleTradesInsertedEvent(TypedDict):
 
 
 # Any webhook delivery body, discriminated by its type key.
-WebhookEvent = Union[ExportJobCancelledEvent, ExportJobExpiredEvent, ExportJobFailedEvent, ExportJobReadyEvent, InsiderRadarFlagRaisedEvent, LargePositionsUpdatedEvent, LargeTradeInsertedV2Event, LargeTradesInsertedEvent, LiveSportsUpdatedEvent, MarketPriceMovedEvent, MarketSettledEvent, SharpMoneyFlowDetectedEvent, SmartMoneyFlowDetectedEvent, SuspiciousTradeFlaggedEvent, TraderSyncedEvent, WalletGradeChangedEvent, WhaleTraderSyncedEvent, WhaleTradesInsertedEvent]
+WebhookEvent = Union[ExportJobCancelledEvent, ExportJobExpiredEvent, ExportJobFailedEvent, ExportJobReadyEvent, InsiderRadarFlagRaisedEvent, LargePositionsUpdatedEvent, LargeTradeInsertedV2Event, LargeTradesInsertedEvent, LiveSportsUpdatedEvent, MarketPriceMovedEvent, MarketSettledEvent, PickOfTheDayPublishedEvent, PickOfTheDaySettledEvent, PickOfTheDayWithdrawnEvent, SharpMoneyFlowDetectedEvent, SmartMoneyFlowDetectedEvent, SuspiciousTradeFlaggedEvent, TraderSyncedEvent, WalletGradeChangedEvent, WhaleTraderSyncedEvent, WhaleTradesInsertedEvent]
