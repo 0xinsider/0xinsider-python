@@ -68,6 +68,7 @@ __all__ = [
     "ClvClv",
     "ClvEntry",
     "ClvOutcome",
+    "ClvUnavailableReason",
     "Combo",
     "ComboCoverage",
     "ComboCoverageCursor",
@@ -122,6 +123,7 @@ __all__ = [
     "EdgeHunterSignalsResponse",
     "EdgeHunterSignalsResponseMeta",
     "EdgeHunterSignalsResponseMetaCategorySkillStatusCounts",
+    "EdgeHunterSport",
     "EdgeHunterSportFunnelReport",
     "EventReplayEvent",
     "EventReplayEventPayload",
@@ -166,11 +168,11 @@ __all__ = [
     "FeeQuote",
     "FeeQuoteAllInPrice1",
     "FeeQuoteFeeSchedule",
+    "FeeQuoteNextTier",
     "FeeQuoteOutcome",
     "FeeQuotePrice1",
     "FeeQuoteWallet1",
     "FeeQuoteWallet1MakerTier",
-    "FeeQuoteWallet1MakerTierNext1",
     "FeeQuoteWallet1TakerTier",
     "FreshnessFailure",
     "Game",
@@ -178,6 +180,7 @@ __all__ = [
     "GameCoverage",
     "GameFreshness",
     "GameHoldersItem",
+    "GameMainLine",
     "GameMap",
     "GameMapState",
     "GameMarket",
@@ -209,6 +212,7 @@ __all__ = [
     "GameSharpMoneyVerdict6",
     "GameSharpMoneyVerdict7",
     "GameSharpMoneyVerdict8",
+    "GameSharpMoneyVerdict9",
     "GameSharpMoneyWallets",
     "GameStatus",
     "GameTournament",
@@ -328,6 +332,7 @@ __all__ = [
     "ListGameMarketsResponseDataItemVolume1",
     "ListGameMarketsResponseFamiliesItem",
     "ListGameMarketsResponseFamiliesItemVolume1",
+    "ListGameMarketsResponseMainLines",
     "ListGameTradesResponse",
     "ListGamesResponse",
     "ListLargePositionsResponse",
@@ -402,8 +407,8 @@ __all__ = [
     "MarketTopHolders",
     "MarketTopHoldersTotals",
     "MarketTrade",
+    "MarketWalletNet",
     "MarketWalletsInOut",
-    "MarketWalletsInOutNetBuyersItem",
     "MarketWalletsInOutSummary",
     "NotModifiedResponse",
     "OutcomeCandles",
@@ -422,7 +427,8 @@ __all__ = [
     "PickOfTheDayArchiveSummaryHitRate",
     "PickOfTheDayArchiveSummaryPicksItem",
     "PickOfTheDayAskComparison",
-    "PickOfTheDayAskComparisonAsk",
+    "PickOfTheDayBackingExitedData",
+    "PickOfTheDayBackingExitedEvent",
     "PickOfTheDayCommitmentPayload",
     "PickOfTheDayCommitmentPayloadV1",
     "PickOfTheDayCommitmentPayloadV2",
@@ -433,37 +439,42 @@ __all__ = [
     "PickOfTheDayLedgerOpenedEntry",
     "PickOfTheDayLedgerSealedEntry",
     "PickOfTheDayLedgerUncommittedEntry",
-    "PickOfTheDayLockedPicksItem",
+    "PickOfTheDayLockedPick",
     "PickOfTheDayMarketExpectations",
     "PickOfTheDayMarketExpectationsWindowsItem",
     "PickOfTheDayNoEntitledPicks",
     "PickOfTheDayOutcomeStats",
     "PickOfTheDayOutcomeStatsConcentration",
     "PickOfTheDayOutcomeStatsDrawdown",
-    "PickOfTheDayOutcomeStatsProfitFactor",
     "PickOfTheDayOutcomeStatsRollingItem",
+    "PickOfTheDayPriceBasisReturn",
+    "PickOfTheDayProfitFactor",
     "PickOfTheDayPublicSportsIdentity",
-    "PickOfTheDayPublicSportsIdentityNoTeam",
-    "PickOfTheDayPublicSportsIdentityYesTeam",
     "PickOfTheDayPublishedData",
     "PickOfTheDayPublishedEvent",
     "PickOfTheDayQualifyingExpert",
+    "PickOfTheDaySeasonInfo",
+    "PickOfTheDaySeasonRecord",
     "PickOfTheDaySettledData",
     "PickOfTheDaySettledEvent",
+    "PickOfTheDaySportsIdentityTeam",
     "PickOfTheDayStats",
     "PickOfTheDayStatsBucket",
     "PickOfTheDayStatsDay",
+    "PickOfTheDayStatsDayRecord",
+    "PickOfTheDayStatsDayStreak",
+    "PickOfTheDayStatsPickPeak",
+    "PickOfTheDayStatsRarityPerformance",
+    "PickOfTheDayStatsRarityPerformanceStreaks",
     "PickOfTheDayStatsRecords",
-    "PickOfTheDayStatsRecordsBestDay",
-    "PickOfTheDayStatsRecordsBiggestWin",
-    "PickOfTheDayStatsRecordsLongestLosingDayStreak",
     "PickOfTheDayStatsRecordsSweeps",
-    "PickOfTheDayStatsRecordsSweepsLatestCleanSweep",
     "PickOfTheDayStatsRecordsWinningDays",
     "PickOfTheDayStatsSections",
     "PickOfTheDayStatsSectionsSeriesItem",
     "PickOfTheDayStatsStreaks",
+    "PickOfTheDayStatsSweepEntry",
     "PickOfTheDayStatsVoid",
+    "PickOfTheDayTierDropRates",
     "PickOfTheDayUncommittedPayload",
     "PickOfTheDayWithdrawnData",
     "PickOfTheDayWithdrawnEvent",
@@ -510,8 +521,7 @@ __all__ = [
     "SmartMoneyFlowDetectedEvent",
     "SmartMoneyFlowMarket",
     "SmartMoneyFlowMarketMarket",
-    "SmartMoneyFlowMarketSharpMoney",
-    "SmartMoneyFlowMarketSmartMoney",
+    "SmartMoneyFlowSharpMoney",
     "SnapshotCompleteness",
     "SnapshotState",
     "SportLeaderboard",
@@ -757,6 +767,8 @@ class _TraderRequired(TypedDict):
     # Data age and coverage for this trader body. Always present. Its six groups are sync (traders.last_synced,
     # covering synced_at and sync_status; it covered last_active until 2026-11-02, #32324, and no group covers ...
     data_quality: DataQuality
+    # Polymarket avatar URL (profileImage); null when none.
+    profile_image_url: str | None
 
 
 class Trader(_TraderRequired, total=False):
@@ -1324,9 +1336,9 @@ class TraderExecutionMode(_TraderExecutionModeRequired, total=False):
     avg_entry_price: float
 
 
-# Deterministic execution-mode label (#37253). Evaluated in order over at least 5 resolved sports and esports $20+
-# sample markets: two_sided when two_sided_share >= 0.50; else endgame_harvester when avg_entry_price >= 0.93 with
-# at least 5 one-sided calibration markets; else pregame_directional when ...
+# Deterministic execution-mode label (#37253, #38061). Evaluated in order over at least 5 resolved $20+ sample
+# markets in scope: two_sided when two_sided_share >= 0.50; else endgame_harvester when avg_entry_price >= 0.93
+# with at least 5 one-sided calibration markets; else pregame_directional when ...
 ExecutionModeKind = Union[Literal["pregame_directional", "in_play", "two_sided", "endgame_harvester", "mixed"], str]
 
 
@@ -1770,6 +1782,8 @@ class _TraderCopyTestRequired(TypedDict):
     min_buys: int
     status: Literal["measured", "not_enough_buys", "no_coverage", "unknown_wallet"] | str
     window: TraderCopyTestWindow
+    # Polymarket avatar URL (profileImage); null when none.
+    profile_image_url: str | None
 
 
 class TraderCopyTest(_TraderCopyTestRequired, total=False):
@@ -1788,8 +1802,8 @@ class TraderCopyTestBuys(TypedDict):
 
 
 _TraderCopyTestBuysSettledWithFollowQuoteFields = TypedDict("_TraderCopyTestBuysSettledWithFollowQuoteFields", {
-    "300": "int",
     "60": "int",
+    "300": "int",
 }, total=True)
 
 class TraderCopyTestBuysSettledWithFollowQuote(_TraderCopyTestBuysSettledWithFollowQuoteFields):
@@ -1826,16 +1840,18 @@ class TraderCopyTestExamplesItem(_TraderCopyTestExamplesItemRequired, total=Fals
 
 class _LeaderboardExecutionModeRequired(TypedDict):
     mode: ExecutionModeKind
-    # Settled sports and esports $20+ sample markets backing this classification (at least 5).
+    # Settled $20+ sample markets backing this classification in the board's scope (at least 5).
     resolved_markets: int
     # Share of resolved_markets where the wallet bought shares on both outcomes, 0-1, rounded to 4 decimal places.
     two_sided_share: float
 
 
 class LeaderboardExecutionMode(_LeaderboardExecutionModeRequired, total=False):
-    """Compact execution-mode classification on leaderboard rows (#37269), computed from the same settled
-    sports and esports $20+ sample rules as TraderExecutionMode (#37253). Present from 5 resolved sample
-    markets; omitted below 5."""
+    """Compact execution-mode classification on leaderboard rows (#37269, #38061), computed from the same
+    settled $20+ sample rules as TraderExecutionMode (#37253). Covers all sports and esports on
+    /api/v1/leaderboard and /api/v1/leaderboard/trending, and the requested sport (or league when league
+    is set) on /api/v1/leaderboard/sports/{sport}. Present from 5 resolved sample markets in scope;
+    omitted below 5."""
     # Share of one-sided calibration sample markets whose last fill preceded kickoff, 0-1, rounded to 4 decimal
     # places. Omitted when the wallet has 0 one-sided calibration sample markets.
     pregame_share: float
@@ -2576,7 +2592,7 @@ class FeeQuoteWallet1MakerTier(TypedDict):
     # None under tier 1, else Tier 1 ... Tier 4; null for a tier number the table does not hold.
     name: str | None
     # The next maker tier up and what reaching it takes; null above Tier 4, or when unavailable.
-    next: FeeQuoteWallet1MakerTierNext1 | None
+    next: FeeQuoteNextTier | None
     # When the tier was read from Polymarket. Format: date-time.
     observed_at: str | None
     # The wallet's own share of wv_30d.
@@ -2600,7 +2616,7 @@ class FeeQuoteWallet1MakerTier(TypedDict):
     wv_30d: float | None
 
 
-class FeeQuoteWallet1MakerTierNext1(TypedDict):
+class FeeQuoteNextTier(TypedDict):
     """The next tier up and what reaching it takes."""
     # The taker fees that weighted volume takes at this market's rate (each fee dollar is 1 / rate of weighted
     # volume on the documented curve); null on a fee-free market or another curve.
@@ -2617,7 +2633,7 @@ class FeeQuoteWallet1TakerTier(TypedDict):
     # Polymarket's tier_name, verbatim: Tier 0, Gold ... Onyx.
     name: str | None
     # The next tier up and what reaching it takes; null above Onyx, for an unrecognized name, or when unavailable.
-    next: FeeQuoteWallet1MakerTierNext1 | None
+    next: FeeQuoteNextTier | None
     # When the tier was read from Polymarket. Format: date-time.
     observed_at: str | None
     # The share of the taker fee returned: the tier's row, 0 for tier 0 or a retired name, null for an
@@ -2723,6 +2739,8 @@ class _PositionTraderRequired(TypedDict):
     # wallets view shows, so one wallet gets one answer. False when first_trade_at is null. Until 2026-11-15
     # (#35479) ...
     is_new_wallet: bool
+    # Polymarket avatar URL (profileImage); null when none.
+    profile_image_url: str | None
 
 
 class PositionTrader(_PositionTraderRequired, total=False):
@@ -2879,6 +2897,8 @@ class _LargePositionTraderRequired(TypedDict):
     # Prefixed ID (`trd_...`).
     id: str
     address: str
+    # Polymarket avatar URL (profileImage); null when none.
+    profile_image_url: str | None
 
 
 class LargePositionTrader(_LargePositionTraderRequired, total=False):
@@ -2998,6 +3018,8 @@ class _LargeTradeTraderRequired(TypedDict):
     # True when first_trade_at is under 30 days old, the wallets the site's New wallets view shows. Null when
     # first_trade_at is null.
     is_new_wallet: bool | None
+    # Polymarket avatar URL (profileImage); null when none.
+    profile_image_url: str | None
 
 
 class LargeTradeTrader(_LargeTradeTraderRequired, total=False):
@@ -3264,6 +3286,8 @@ class _LeaderboardEntryRequired(TypedDict):
     address: str
     # Provider platform. Always polymarket.
     platform: Literal["polymarket"]
+    # Polymarket avatar URL (profileImage); null when none.
+    profile_image_url: str | None
 
 
 class LeaderboardEntry(_LeaderboardEntryRequired, total=False):
@@ -3512,8 +3536,9 @@ class PickOfTheDay(_PickOfTheDayRequired, total=False):
     # a whole cent -- a 99.9c favorite is not a 100c certainty. Convenience only; backed_price is the source
     # value. ...
     odds_display: str
-    # The flat stake the published record puts on every pick, in USD: 1000 since 2026-09-22 (it was 100 before).
-    # Present exactly when return_usd is, so a reader never has to know the stake from anywhere else.
+    # The stake this pick was valued at, in USD: stake_units * 1000 since 2026-09-22 (1000 for 1u Sharp and
+    # earlier flat-stake picks, 1500 for 1.5u Epic, 3500 for 3.5u Legendary, 10000 for 10u Mythic; flat 100 before
+    # ...
     stake_usd: float
     # Gross return of stake_usd at the frozen midpoint price (stake_usd / backed_price). A real fill pays the ask,
     # so an executed stake usually returns a little less. Omitted with backed_price.
@@ -3546,8 +3571,9 @@ class PickOfTheDay(_PickOfTheDayRequired, total=False):
     # Backend-owned CLV formula text with the entry probability, close probability, and rounded result. Provider
     # timestamps remain private.
     clv_explanation: str
-    # Net return for the pick in stake units (return_usd / stake_usd - 1); one unit is one stake_usd stake, and
-    # the figure is the same under any stake size. Omitted when the outcome is not valued.
+    # Net return for the pick in base units: (return_usd - stake_usd) / 1000, where 1u is $1,000 and each pick
+    # stakes stake_units (1u Sharp and earlier flat-stake picks, 1.5u Epic, 3.5u Legendary, 10u Mythic). Omitted
+    # when ...
     unit_score: float
     # Backend-formatted signed unit score, present exactly when unit_score is present.
     unit_score_display: str
@@ -3604,7 +3630,7 @@ class PickOfTheDay(_PickOfTheDayRequired, total=False):
     entry_authorization: PotdEntryAuthorization
     # Unauthorized unresolved published or scheduled ranks. Contains no game, provider identity, price, or
     # identifying clock. Pro may upgrade to Max to open these ranks.
-    locked_picks: list[PickOfTheDayLockedPicksItem]
+    locked_picks: list[PickOfTheDayLockedPick]
     # Actionable status, including Upgrade to Max when only locked ranks are published.
     message: str
     # Stable pick row identity as decimal text. Never use a quality rank as identity.
@@ -3689,6 +3715,18 @@ class PickOfTheDay(_PickOfTheDayRequired, total=False):
     current_odds_display: str
     current_price: float
     share_grades: Literal["s_a", "s_a_b"] | str
+    rarity: Literal["epic", "legendary", "mythic", "sharp"] | str
+    season: int
+    season_label: str
+    season_number: int
+    season_year: int
+    stake_units: float
+    stake_units_display: str
+    win_profit_units: float
+    win_profit_units_display: str
+    win_profit_usd: float
+    win_profit_usd_display: str
+    backing_status: Literal["active", "exited_pregame"] | str
 
 
 class ScheduledPickSlot(TypedDict):
@@ -4139,7 +4177,7 @@ class PotdEntryAuthorization(TypedDict):
     expires_at: str
 
 
-class PickOfTheDayLockedPicksItem(TypedDict):
+class PickOfTheDayLockedPick(TypedDict):
     pick_rank: int
     required_tier: Literal["max"]
 
@@ -4208,50 +4246,15 @@ class PickOfTheDayPublicSportsIdentity(_PickOfTheDayPublicSportsIdentityRequired
     league_logo: str
     # League or competition name.
     league_name: str
-    # The side the market's No outcome names; when event_matchup is true, the parent game's second side in display
-    # order.
-    no_team: PickOfTheDayPublicSportsIdentityNoTeam
+    no_team: PickOfTheDaySportsIdentityTeam
     # Which of yes_team and no_team the game lists first, the same value as sports_context.side_order:
     # Polymarket's order for the event (the order of its title: the away team first in US leagues, the home team
     # first in ...
     side_order: Literal["yes_first", "no_first"] | str
-    # The side the market's Yes outcome names; when event_matchup is true, the parent game's first side in display
-    # order.
-    yes_team: PickOfTheDayPublicSportsIdentityYesTeam
+    yes_team: PickOfTheDaySportsIdentityTeam
 
 
-class PickOfTheDayPublicSportsIdentityNoTeam(TypedDict, total=False):
-    """The side the market's No outcome names; when event_matchup is true, the parent game's second side in
-    display order."""
-    # Full display name of the team or player.
-    full_name: str
-    # Tennis player photo as a path relative to https://0xinsider.com, for example /api/tennis/headshots/...;
-    # prefix that origin to fetch it. Absent when no photo is on file.
-    headshot: str
-    # Revision of the headshot image; it changes when the photo changes. Present only with headshot.
-    headshot_revision: int
-    # Display name of the team or player.
-    label: str
-    # Team crest: an absolute https URL, or a path relative to https://0xinsider.com for a crest 0xinsider serves.
-    # Absent when no specific crest is on file.
-    logo: str
-    # True when the logo artwork disappears on a dark background. Sent only when true.
-    logo_mark_dark: bool
-    # True when the logo artwork disappears on a light background. Sent only when true.
-    logo_mark_light: bool
-    # True when logo_mark_dark and logo_mark_light were measured from this logo. Sent only when true; when absent,
-    # their absence makes no claim about the artwork.
-    logo_mark_measured: bool
-    ranking: TennisRanking
-    # Win-loss record as the provider reports it.
-    record: str
-    # Short display name, such as an abbreviation.
-    short_label: str
-    # Tennis tour of the player: atp, wta or itf. Sent for a tennis player whether or not a headshot is on file.
-    tour: str
-
-
-class PickOfTheDayPublicSportsIdentityYesTeam(TypedDict, total=False):
+class PickOfTheDaySportsIdentityTeam(TypedDict, total=False):
     """The side the market's Yes outcome names; when event_matchup is true, the parent game's first side in
     display order."""
     # Full display name of the team or player.
@@ -4293,7 +4296,7 @@ class _PickOfTheDayNoEntitledPicksRequired(TypedDict):
     pick_count: Literal[0]
     # Unauthorized unresolved published or scheduled ranks. Contains no game, provider identity, price, or
     # identifying clock. Pro may upgrade to Max to open these ranks.
-    locked_picks: list[PickOfTheDayLockedPicksItem]
+    locked_picks: list[PickOfTheDayLockedPick]
     # Actionable status, including Upgrade to Max when only locked ranks are published.
     message: str
     # Deprecated (#24157): always null. No replacement lineage was ever recorded in this field; the key stays so
@@ -4389,6 +4392,18 @@ class GetPickOfTheDayResponseData3PicksItem(_GetPickOfTheDayResponseData3PicksIt
     current_price: float
     entry_authorization: PotdEntryAuthorization
     share_grades: Literal["s_a", "s_a_b"] | str
+    rarity: Literal["sharp", "epic", "legendary", "mythic"] | str
+    season: int
+    season_label: str
+    season_number: int
+    season_year: int
+    stake_units: float
+    stake_units_display: str
+    win_profit_units: float
+    win_profit_units_display: str
+    win_profit_usd: float
+    win_profit_usd_display: str
+    backing_status: Literal["active", "exited_pregame"] | str
 
 
 class GetPickOfTheDayResponseData3PicksItemAfterReleaseSummary(TypedDict):
@@ -4397,6 +4412,7 @@ class GetPickOfTheDayResponseData3PicksItemAfterReleaseSummary(TypedDict):
     holders_hedged: int
     holders_reduced: int
     holders_switched: int
+    backing_status: Literal["active", "exited_pregame"] | str
 
 
 class _GetPickOfTheDayResponseData3ProofPendingPicksItemRequired(TypedDict):
@@ -4442,10 +4458,14 @@ class _PickOfTheDayArchiveRequired(TypedDict):
     # as picks. Each carries that day's net units, accumulated in the same backend pass and behind the same ...
     days: list[PickOfTheDayArchiveDay]
     hit_rate: PickOfTheDayHitRate
+    current_season: PickOfTheDaySeasonInfo
+    drop_rates: PickOfTheDayTierDropRates
+    seasons: list[PickOfTheDaySeasonRecord]
 
 
 class PickOfTheDayArchive(_PickOfTheDayArchiveRequired, total=False):
     page: PickOfTheDayArchivePage
+    season: PickOfTheDaySeasonInfo
 
 
 class _PickOfTheDayArchiveEntryRequired(TypedDict):
@@ -4465,6 +4485,12 @@ class _PickOfTheDayArchiveEntryRequired(TypedDict):
     # Deprecated (#24157): always null. No replacement lineage was ever recorded in this field; the key stays so
     # existing V1 clients keep parsing. Identify a pick by pick_id.
     supersedes_pick_id: str | None
+    rarity: Literal["epic", "legendary", "mythic", "sharp"] | str
+    season: int
+    season_label: str
+    season_year: int
+    stake_units: float
+    stake_units_display: str
 
 
 class PickOfTheDayArchiveEntry(_PickOfTheDayArchiveEntryRequired, total=False):
@@ -4499,9 +4525,8 @@ class PickOfTheDayArchiveEntry(_PickOfTheDayArchiveEntryRequired, total=False):
     # publishes. It moves with a corrected market re-mapping an already-settled pick. Omitted (not null) for a
     # pending ...
     resolved_at: str
-    # The flat stake this row was valued at, in USD: 1000 since 2026-09-22 (100 before). Every row of the record
-    # is valued at the current stake, including picks published before the change. Present exactly when return_usd
-    # is.
+    # The stake this row was valued at, in USD: stake_units * 1000 since 2026-09-22 (1000 for 1u Sharp and earlier
+    # flat-stake rows, 1500 for 1.5u Epic, 3500 for 3.5u Legendary, 10000 for 10u Mythic; flat 100 before ...
     stake_usd: float
     # Gross return of stake_usd on this resolved pick: a win returns stake_usd / backed_price and a loss returns
     # 0. A loss always returns 0 (the whole stake is lost regardless of price). The operand is published beside it
@@ -4543,8 +4568,9 @@ class PickOfTheDayArchiveEntry(_PickOfTheDayArchiveEntryRequired, total=False):
     # `historical_provider_nearby_price_match` requires a matching Polymarket point within five minutes before
     # publication.
     clv_basis: str
-    # Net return for this pick in stake units (return_usd / stake_usd - 1), where one unit is one stake_usd stake;
-    # the same figure under any stake size. Omitted when the backed side is withheld or the pick is not valued.
+    # Net return for this pick in base units: (return_usd - stake_usd) / 1000, where 1u is $1,000 and each pick
+    # stakes stake_units (1u Sharp and earlier flat-stake rows, 1.5u Epic, 3.5u Legendary, 10u Mythic). Omitted
+    # when ...
     unit_score: float
     # Backend-formatted signed unit score, present exactly when unit_score is present.
     unit_score_display: str
@@ -4585,6 +4611,11 @@ class PickOfTheDayArchiveEntry(_PickOfTheDayArchiveEntryRequired, total=False):
     # map_handicap, both_teams_to_score and others. Present when the row's backed side is open and the market
     # states a ...
     sports_market_type: str
+    season_number: int
+    win_profit_units: float
+    win_profit_units_display: str
+    win_profit_usd: float
+    win_profit_usd_display: str
 
 
 class _PickOfTheDayArchiveDayRequired(TypedDict):
@@ -4615,9 +4646,9 @@ class PickOfTheDayArchiveDay(_PickOfTheDayArchiveDayRequired, total=False):
     # formatter the per-pick unit_score_display and hit_rate.unit_score_display use. Present exactly when
     # unit_score is; ...
     unit_score_display: str
-    # win when every decided pick on the day won, loss when every one lost, over at least three decided (win or
-    # loss) picks with nothing pending. Omitted for every other day. A void is not a result: it neither lifts a
-    # day ...
+    # Crown day (win) or Wipeout (loss) marker on a settled day (pending == 0) with at least 3 decided picks: win
+    # when losses == 0 or valued net profit reaches +5.0u or more; loss when wins == 0 or valued net profit falls
+    # to ...
     sweep: Literal["win", "loss"] | str
 
 
@@ -4634,14 +4665,16 @@ class _PickOfTheDayHitRateRequired(TypedDict):
     void: int
     # Number of picks still pending resolution (excluded from the hit rate).
     pending: int
-    # The flat stake every money figure here assumes, in USD: 1000 since 2026-09-22 (100 before). Always present.
+    # Base unit size in USD for the record's money figures: 1000 per unit (1u) since 2026-09-22 (100 before). Each
+    # valued settled pick stakes stake_units * stake_usd (1u on Sharp and pre-2026-12-12 picks, 1.5u Epic, 3.5u
+    # ...
     stake_usd: float
-    # Cumulative profit (USD) of a stake_usd-per-pick strategy over visible valued settled picks: a priced win
-    # pays stake_usd/backed_price - stake_usd, every visible loss pays -stake_usd independent of price. A void is
-    # not ...
+    # Cumulative profit (USD) over visible valued settled picks using each pick's stake_usd (stake_units * 1000):
+    # a priced win pays pick_stake_usd/backed_price - pick_stake_usd, every visible loss pays -pick_stake_usd ...
     net_profit_usd: float
-    # Total staked (USD) = stake_usd * count of visible valued settled picks: every visible loss and every priced
-    # win. Voids, unpriced wins and current non-Insider rows whose price is gated are excluded.
+    # Total staked (USD), the sum of each visible valued settled pick's stake_usd (stake_units * 1000): every
+    # visible loss and every priced win. Voids, unpriced wins and current non-Insider rows whose price is gated
+    # are ...
     staked_usd: float
     # Return on the staked amount as a percentage (net_profit_usd / staked_usd * 100, to 1 decimal); 0 when
     # nothing is staked.
@@ -4718,8 +4751,8 @@ class PickOfTheDayHitRate(_PickOfTheDayHitRateRequired, total=False):
 class PickOfTheDayHitRateSeriesItem(TypedDict):
     # The decided pick's publish date (YYYY-MM-DD). Format: date.
     date: str
-    # Running cumulative stake_usd-per-pick profit (USD) through this pick; valued losses and priced wins are
-    # booked, while a non-valued decided row carries profit forward unchanged.
+    # Running cumulative profit (USD) through this pick using each pick's stake_usd (stake_units * 1000); valued
+    # losses and priced wins are booked, while a non-valued decided row carries profit forward unchanged.
     net_profit_usd: float
     # Running rolling hit rate (wins / decided * 100, to 1 decimal) through this pick.
     hit_rate_pct: float
@@ -4733,13 +4766,86 @@ class PickOfTheDayArchivePage(TypedDict):
     total: int
 
 
-class PickOfTheDayArchiveSummary(TypedDict):
-    """The archive with `view=summary`: `hit_rate` without its daily `series`, one short row per pick, and
-    `page`. Page with `limit` and `cursor`; `view=full` returns every field of a row."""
+class PickOfTheDaySeasonInfo(TypedDict):
+    # Format: date.
+    ends_on: str
+    season: int
+    season_label: str
+    season_year: int
+    # Format: date.
+    starts_on: str
+
+
+class PickOfTheDayTierDropRates(TypedDict):
+    # Format: date.
+    as_of: str
+    epic: float | None
+    epic_count: int
+    legendary: float | None
+    legendary_count: int
+    mythic: float | None
+    mythic_count: int
+    total_picks: int
+    tier_stakes_active: bool
+    sharp: float | None
+    sharp_count: int
+
+
+class _PickOfTheDaySeasonRecordRequired(TypedDict):
+    decided: int
+    drop_rates: PickOfTheDayTierDropRates
+    # Format: date.
+    ends_on: str
+    losses: int
+    net_profit_display: str
+    net_profit_usd: float
+    pending: int
+    picks: int
+    roi_display: str
+    roi_pct: float
+    season: int
+    season_label: str
+    season_year: int
+    staked_usd: float
+    # Format: date.
+    starts_on: str
+    void: int
+    win_rate_display: str
+    win_rate_pct: float
+    wins: int
+    clv_measured: int
+    priced_decided: int
+    small_sample: bool
+    staked_display: str
+
+
+class PickOfTheDaySeasonRecord(_PickOfTheDaySeasonRecordRequired, total=False):
+    unit_score: float
+    unit_score_display: str
+    clv_avg_display: str
+    clv_avg_pct: float
+    clv_avg_pp: float
+    clv_avg_pp_display: str
+    edge_display: str
+    edge_pp: float
+    priced_in_display: str
+    priced_in_pct: float
+
+
+class _PickOfTheDayArchiveSummaryRequired(TypedDict):
     hit_rate: PickOfTheDayArchiveSummaryHitRate
     page: PickOfTheDayArchivePage
     picks: list[PickOfTheDayArchiveSummaryPicksItem]
     view: str
+    current_season: PickOfTheDaySeasonInfo
+    drop_rates: PickOfTheDayTierDropRates
+    seasons: list[PickOfTheDaySeasonRecord]
+
+
+class PickOfTheDayArchiveSummary(_PickOfTheDayArchiveSummaryRequired, total=False):
+    """The archive with `view=summary`: `hit_rate` without its daily `series`, one short row per pick, and
+    `page`. Page with `limit` and `cursor`; `view=full` returns every field of a row."""
+    season: PickOfTheDaySeasonInfo
 
 
 class _PickOfTheDayArchiveSummaryHitRateRequired(TypedDict):
@@ -4792,6 +4898,12 @@ class _PickOfTheDayArchiveSummaryPicksItemRequired(TypedDict):
     pick_date: str
     pick_id: str
     publication_order: int
+    rarity: Literal["epic", "legendary", "mythic", "sharp"] | str
+    season: int
+    season_label: str
+    season_year: int
+    stake_units: float
+    stake_units_display: str
 
 
 class PickOfTheDayArchiveSummaryPicksItem(_PickOfTheDayArchiveSummaryPicksItemRequired, total=False):
@@ -4806,6 +4918,7 @@ class PickOfTheDayArchiveSummaryPicksItem(_PickOfTheDayArchiveSummaryPicksItemRe
     # a locked row.
     top_grade: str
     unit_score: float
+    season_number: int
 
 
 class GetPickOfTheDayStatsResponse(TypedDict):
@@ -4814,7 +4927,7 @@ class GetPickOfTheDayStatsResponse(TypedDict):
     meta: ResponseMeta
 
 
-class PickOfTheDayStats(TypedDict):
+class _PickOfTheDayStatsRequired(TypedDict):
     categories: list[PickOfTheDayStatsBucket]
     days: list[PickOfTheDayStatsDay]
     hit_rate: PickOfTheDayHitRate
@@ -4830,6 +4943,15 @@ class PickOfTheDayStats(TypedDict):
     total_sides: list[PickOfTheDayStatsBucket]
     voids: list[PickOfTheDayStatsVoid]
     ask_comparison: PickOfTheDayAskComparison
+    current_season: PickOfTheDaySeasonInfo
+    drop_rates: PickOfTheDayTierDropRates
+    seasons: list[PickOfTheDaySeasonRecord]
+    rarities: list[PickOfTheDayStatsBucket]
+    rarity_performance: list[PickOfTheDayStatsRarityPerformance]
+
+
+class PickOfTheDayStats(_PickOfTheDayStatsRequired, total=False):
+    season: PickOfTheDaySeasonInfo
 
 
 class _PickOfTheDayStatsBucketRequired(TypedDict):
@@ -4880,6 +5002,9 @@ class _PickOfTheDayStatsDayRequired(TypedDict):
 class PickOfTheDayStatsDay(_PickOfTheDayStatsDayRequired, total=False):
     net_profit_display: str
     net_profit_usd: float
+    # Crown day (win) or Wipeout (loss) marker on a settled day (pending == 0) with at least 3 decided picks: win
+    # when losses == 0 or valued net profit reaches +5.0u or more; loss when wins == 0 or valued net profit falls
+    # to ...
     sweep: Literal["win", "loss"] | str
     unit_score: float
     unit_score_display: str
@@ -4923,7 +5048,7 @@ class PickOfTheDayMarketExpectationsWindowsItem(TypedDict):
 class PickOfTheDayOutcomeStats(TypedDict):
     concentration: PickOfTheDayOutcomeStatsConcentration
     drawdown: PickOfTheDayOutcomeStatsDrawdown
-    profit_factor: PickOfTheDayOutcomeStatsProfitFactor
+    profit_factor: PickOfTheDayProfitFactor
     rolling: list[PickOfTheDayOutcomeStatsRollingItem]
 
 
@@ -4959,7 +5084,7 @@ class PickOfTheDayOutcomeStatsDrawdown(TypedDict):
     through_date: str | None
 
 
-class PickOfTheDayOutcomeStatsProfitFactor(TypedDict):
+class PickOfTheDayProfitFactor(TypedDict):
     display: str | None
     gross_loss_usd: float | None
     gross_profit_usd: float | None
@@ -4990,15 +5115,15 @@ class _PickOfTheDayStatsRecordsRequired(TypedDict):
 
 
 class PickOfTheDayStatsRecords(_PickOfTheDayStatsRecordsRequired, total=False):
-    best_day: PickOfTheDayStatsRecordsBestDay
-    biggest_win: PickOfTheDayStatsRecordsBiggestWin
-    longest_losing_day_streak: PickOfTheDayStatsRecordsLongestLosingDayStreak
-    longest_winning_day_streak: PickOfTheDayStatsRecordsLongestLosingDayStreak
+    best_day: PickOfTheDayStatsDayRecord
+    biggest_win: PickOfTheDayStatsPickPeak
+    longest_losing_day_streak: PickOfTheDayStatsDayStreak
+    longest_winning_day_streak: PickOfTheDayStatsDayStreak
     winning_days: PickOfTheDayStatsRecordsWinningDays
-    worst_day: PickOfTheDayStatsRecordsBestDay
+    worst_day: PickOfTheDayStatsDayRecord
 
 
-class PickOfTheDayStatsRecordsBestDay(TypedDict):
+class PickOfTheDayStatsDayRecord(TypedDict):
     # Format: date.
     date: str
     date_display: str
@@ -5009,7 +5134,7 @@ class PickOfTheDayStatsRecordsBestDay(TypedDict):
     wins: int
 
 
-class PickOfTheDayStatsRecordsBiggestWin(TypedDict):
+class PickOfTheDayStatsPickPeak(TypedDict):
     category: str
     # Format: date.
     date: str
@@ -5019,7 +5144,7 @@ class PickOfTheDayStatsRecordsBiggestWin(TypedDict):
     net_profit_usd: float
 
 
-class PickOfTheDayStatsRecordsLongestLosingDayStreak(TypedDict):
+class PickOfTheDayStatsDayStreak(TypedDict):
     days: int
     # Format: date.
     end_date: str
@@ -5031,22 +5156,39 @@ class PickOfTheDayStatsRecordsLongestLosingDayStreak(TypedDict):
 
 
 class _PickOfTheDayStatsRecordsSweepsRequired(TypedDict):
+    # Count of Crown days: settled days with at least min_decided decided picks where losses == 0 or valued net
+    # profit reached +unit_threshold or more.
     clean_sweeps: int
+    # Minimum decided (win or loss) picks required on a settled day before it can qualify as a Crown day or
+    # Wipeout (3).
     min_decided: int
+    # Count of Wipeouts: settled days with at least min_decided decided picks where wins == 0 or valued net profit
+    # fell to -unit_threshold or worse.
     wipeouts: int
+    # Absolute net-unit threshold (5.0) required for a non-sweep Crown day (>= +5.0u) or non-winless Wipeout (<=
+    # -5.0u).
+    unit_threshold: float
 
 
 class PickOfTheDayStatsRecordsSweeps(_PickOfTheDayStatsRecordsSweepsRequired, total=False):
-    latest_clean_sweep: PickOfTheDayStatsRecordsSweepsLatestCleanSweep
-    latest_wipeout: PickOfTheDayStatsRecordsSweepsLatestCleanSweep
+    latest_clean_sweep: PickOfTheDayStatsSweepEntry
+    latest_wipeout: PickOfTheDayStatsSweepEntry
 
 
-class PickOfTheDayStatsRecordsSweepsLatestCleanSweep(TypedDict):
+class _PickOfTheDayStatsSweepEntryRequired(TypedDict):
     # Format: date.
     date: str
     date_display: str
     losses: int
     wins: int
+
+
+class PickOfTheDayStatsSweepEntry(_PickOfTheDayStatsSweepEntryRequired, total=False):
+    # Net units for the day across valued decided picks. Omitted when the day has no valued picks.
+    unit_score: float
+    # Signed two-decimal net-unit string matching unit_score (for example +6.43u or -8.99u). Present exactly when
+    # unit_score is.
+    unit_score_display: str
 
 
 class PickOfTheDayStatsRecordsWinningDays(TypedDict):
@@ -5085,24 +5227,65 @@ class PickOfTheDayStatsVoid(_PickOfTheDayStatsVoidRequired, total=False):
 
 
 class PickOfTheDayAskComparison(TypedDict):
-    ask: PickOfTheDayAskComparisonAsk
+    ask: PickOfTheDayPriceBasisReturn
     # Format: date.
     from_date: str | None
     from_date_display: str | None
-    midpoint: PickOfTheDayAskComparisonAsk
+    midpoint: PickOfTheDayPriceBasisReturn
     valued_decided: int
+    # Format: date.
+    through_date: str | None
+    through_date_display: str | None
 
 
-class PickOfTheDayAskComparisonAsk(TypedDict):
+class PickOfTheDayPriceBasisReturn(TypedDict):
     roi_display: str | None
     roi_pct: float | None
     units: float | None
     units_display: str | None
 
 
+class _PickOfTheDayStatsRarityPerformanceRequired(TypedDict):
+    clv_beats_close: int
+    clv_ties: int
+    drop_count: int
+    key: str
+    label: str
+    profit_factor: PickOfTheDayProfitFactor
+    staked_display: str
+    staked_usd: float
+    streaks: PickOfTheDayStatsRarityPerformanceStreaks
+    tier_stake_display: str
+    tier_stake_units: float
+    tier_stake_usd: float
+    tier_stake_usd_display: str
+    valued_wins: int
+
+
+class PickOfTheDayStatsRarityPerformance(_PickOfTheDayStatsRarityPerformanceRequired, total=False):
+    avg_win_profit_display: str
+    avg_win_profit_usd: float
+    avg_win_units: float
+    avg_win_units_display: str
+    biggest_win: PickOfTheDayStatsPickPeak
+    drop_share_display: str
+    drop_share_pct: float
+
+
+class _PickOfTheDayStatsRarityPerformanceStreaksRequired(TypedDict):
+    longest_loss: int
+    longest_win: int
+
+
+class PickOfTheDayStatsRarityPerformanceStreaks(_PickOfTheDayStatsRarityPerformanceStreaksRequired, total=False):
+    current: int
+    current_display: str
+
+
 class _PickOfTheDayStatsSectionsRequired(TypedDict):
     sections: list[str]
     view: str
+    current_season: PickOfTheDaySeasonInfo
 
 
 class PickOfTheDayStatsSections(_PickOfTheDayStatsSectionsRequired, total=False):
@@ -5124,6 +5307,11 @@ class PickOfTheDayStatsSections(_PickOfTheDayStatsSectionsRequired, total=False)
     total_sides: list[PickOfTheDayStatsBucket]
     voids: list[PickOfTheDayStatsVoid]
     ask_comparison: PickOfTheDayAskComparison
+    drop_rates: PickOfTheDayTierDropRates
+    season: PickOfTheDaySeasonInfo
+    seasons: list[PickOfTheDaySeasonRecord]
+    rarities: list[PickOfTheDayStatsBucket]
+    rarity_performance: list[PickOfTheDayStatsRarityPerformance]
 
 
 class PickOfTheDayStatsSectionsSeriesItem(TypedDict):
@@ -5155,9 +5343,7 @@ class PickOfTheDayLedger(TypedDict):
     uncommitted_count: int
 
 
-class PickOfTheDayLedgerSealedEntry(TypedDict):
-    """An unresolved published pick. Carries only date, rank, hash, algorithm, seal instant and permalink.
-    Kickoff and game identity are withheld; seal time remains public commitment provenance."""
+class _PickOfTheDayLedgerSealedEntryRequired(TypedDict):
     state: Literal["sealed"]
     # ET product day the pick belongs to (YYYY-MM-DD). Format: date.
     pick_date: str
@@ -5188,12 +5374,21 @@ class PickOfTheDayLedgerSealedEntry(TypedDict):
     # Explicit proof provenance: 1 retains historic eight-field canonical JSON; 2 binds stable pick_id and version
     # without pick_rank.
     commitment_version: Literal[1, 2] | int
+    rarity: Literal["epic", "legendary", "mythic", "sharp"] | str
+    season: int
+    season_label: str
+    season_year: int
+    stake_units: float
+    stake_units_display: str
 
 
-class PickOfTheDayLedgerOpenedEntry(TypedDict):
-    """A settled pick whose commitment is open: the nonce plus the exact payload the hash was taken over.
-    Concatenate the payload bytes as received with the decoded nonce and sha256 them to reproduce
-    commitment_hash."""
+class PickOfTheDayLedgerSealedEntry(_PickOfTheDayLedgerSealedEntryRequired, total=False):
+    """An unresolved published pick. Carries only date, rank, hash, algorithm, seal instant and permalink.
+    Kickoff and game identity are withheld; seal time remains public commitment provenance."""
+    season_number: int
+
+
+class _PickOfTheDayLedgerOpenedEntryRequired(TypedDict):
     state: Literal["opened"]
     # ET product day the pick belongs to (YYYY-MM-DD). Format: date.
     pick_date: str
@@ -5250,6 +5445,19 @@ class PickOfTheDayLedgerOpenedEntry(TypedDict):
     # Explicit proof provenance: 1 retains historic eight-field canonical JSON; 2 binds stable pick_id and version
     # without pick_rank.
     commitment_version: Literal[1, 2] | int
+    rarity: Literal["epic", "legendary", "mythic", "sharp"] | str
+    season: int
+    season_label: str
+    season_year: int
+    stake_units: float
+    stake_units_display: str
+
+
+class PickOfTheDayLedgerOpenedEntry(_PickOfTheDayLedgerOpenedEntryRequired, total=False):
+    """A settled pick whose commitment is open: the nonce plus the exact payload the hash was taken over.
+    Concatenate the payload bytes as received with the decoded nonce and sha256 them to reproduce
+    commitment_hash."""
+    season_number: int
 
 
 class PickOfTheDayCommitmentPayloadV1(TypedDict):
@@ -5339,6 +5547,12 @@ class _PickOfTheDayLedgerUncommittedEntryRequired(TypedDict):
     # Deprecated (#24157): always null. No replacement lineage was ever recorded in this field; the key stays so
     # existing V1 clients keep parsing. Identify a pick by pick_id.
     supersedes_pick_id: str | None
+    rarity: Literal["epic", "legendary", "mythic", "sharp"] | str
+    season: int
+    season_label: str
+    season_year: int
+    stake_units: float
+    stake_units_display: str
 
 
 class PickOfTheDayLedgerUncommittedEntry(_PickOfTheDayLedgerUncommittedEntryRequired, total=False):
@@ -5358,6 +5572,7 @@ class PickOfTheDayLedgerUncommittedEntry(_PickOfTheDayLedgerUncommittedEntryRequ
     # Frozen canonical sport bucket (for example Basketball or MMA), not the exact public league identity; the
     # archive owns that.
     category: str
+    season_number: int
 
 
 class PickOfTheDayUncommittedPayload(TypedDict):
@@ -5615,11 +5830,14 @@ class _SportLeaderboardRowsItemRequired(TypedDict):
     # Whether this row's figures take the wallet's latest settlements (#36089). A row whose state is behind keeps
     # its rank and its figures, dated by as_of.
     category_numbers: CategoryNumbers
+    # Polymarket avatar URL (profileImage); null when none.
+    profile_image_url: str | None
 
 
 class SportLeaderboardRowsItem(_SportLeaderboardRowsItemRequired, total=False):
-    # Additive (#37269): deterministic execution-mode classification over the wallet's settled sports and esports
-    # $20+ sample markets, present from 5 resolved sample markets and omitted below 5.
+    # Additive (#37269; scoped per-sport or per-league since 2026-12-13, #38061): deterministic execution-mode
+    # classification over the wallet's settled $20+ sample markets in this sport (or in the requested league when
+    # league ...
     execution_mode: LeaderboardExecutionMode
 
 
@@ -5679,6 +5897,8 @@ class CategoryLeader(TypedDict):
     # Empirical-Bayes shrunk pre-kickoff calibration edge pulled toward 0.0 across independent events; primary
     # ranking key when computed (null on rows awaiting recompute).
     edge_shrunk: float | None
+    # Polymarket avatar URL (profileImage); null when none.
+    profile_image_url: str | None
 
 
 class _GetCategoryLeaderboardResponseRequired(TypedDict):
@@ -6039,10 +6259,10 @@ class ListSmartMoneyFlowsResponse(_ListSmartMoneyFlowsResponseRequired, total=Fa
 class SmartMoneyFlowMarket(TypedDict):
     market: SmartMoneyFlowMarketMarket
     # Sharp-money flow aggregate for the market (canonical; smart_money is a deprecated byte-identical alias).
-    sharp_money: SmartMoneyFlowMarketSharpMoney
+    sharp_money: SmartMoneyFlowSharpMoney
     # Deprecated alias of sharp_money; byte-identical. Sunset 2027-02-01 (#29352): removed from V1 on that date;
     # read sharp_money.
-    smart_money: SmartMoneyFlowMarketSmartMoney
+    smart_money: SmartMoneyFlowSharpMoney
     timeframe: str
 
 
@@ -6060,27 +6280,7 @@ class SmartMoneyFlowMarketMarket(TypedDict):
     protocol_version: Literal["v1", "v2"] | str
 
 
-class SmartMoneyFlowMarketSharpMoney(TypedDict):
-    """Sharp-money flow aggregate for the market (canonical; smart_money is a deprecated byte-identical
-    alias)."""
-    net_flow_usd: float
-    direction: Literal["YES", "NO"] | str
-    # The Polymarket CLOB token id (ERC1155 asset id, decimal string) for the net-flow direction outcome; null
-    # when unavailable (e.g. unsynced markets).
-    token_id: str | None
-    # Canonical key since #16304 (Polymarket's noun is large trade); whale_trade_count is its deprecated spelling,
-    # emitted beside it with the same value until its sunset on 2027-02-01 (#29352).
-    large_trade_count: int
-    # Deprecated spelling of large_trade_count, emitted beside it with the same value. Sunset 2027-02-01 (#29352):
-    # removed from V1 on that date; read large_trade_count.
-    whale_trade_count: int
-    buy_volume_usd: float
-    sell_volume_usd: float
-
-
-class SmartMoneyFlowMarketSmartMoney(TypedDict):
-    """Deprecated alias of sharp_money; byte-identical. Sunset 2027-02-01 (#29352): removed from V1 on that
-    date; read sharp_money."""
+class SmartMoneyFlowSharpMoney(TypedDict):
     net_flow_usd: float
     direction: Literal["YES", "NO"] | str
     # The Polymarket CLOB token id (ERC1155 asset id, decimal string) for the net-flow direction outcome; null
@@ -6188,6 +6388,12 @@ class _MarketHolderRequired(TypedDict):
     # of 5 decided markets in the category), or `unavailable` (the market has no canonical category, or the read
     # ...
     category_win_rate_status: Literal["measured", "not_enough_data", "unavailable", "untracked"] | str
+    # True when the wallet faces the $5,000 automated/MM directional floor (markets_traded >= 10,000 or
+    # two_sided/market_maker/arbitrage_bot). null on rosters stored before this field.
+    is_bot_or_mm: bool | None
+    # True when the wallet is excluded from directional S/A totals (two_sided/MM/arb bot or negative-pregame
+    # in_play wallet). null on historical rosters stored before this field.
+    excluded_from_directional_money: bool | None
 
 
 class MarketHolder(_MarketHolderRequired, total=False):
@@ -6586,6 +6792,8 @@ class MarketFlowSharpMoneyTopPositionsItem(TypedDict):
     # the YES price for YES, one minus it for NO. At least 25. Read at the wallet's last sync, so
     # oldest_snapshot_as_of ...
     size_usd: float
+    # Polymarket avatar URL (profileImage); null when none.
+    profile_image_url: str | None
 
 
 class GetMarketIntelResponse(TypedDict):
@@ -6962,16 +7170,16 @@ class _MarketCandlesRequired(TypedDict):
 
 class MarketCandles(_MarketCandlesRequired, total=False):
     """Provider-first bucketed OHLC price candles for a market's outcome tokens (open and resolved
-    markets): 5m and 1h from Polymarket CLOB batch-prices-history spliced with sub-second live CLOB OHLC
-    bars, 1d and 1w from stored daily history plus open-market live 1d CLOB bars."""
+    markets): 5m and 1h from Polymarket Data API /v2/prices-history spliced with sub-second live CLOB
+    OHLC bars, 1d and 1w from stored daily history plus open-market live 1d CLOB bars."""
     # 5m and 1h only: the first bucket start the read covers, unix seconds. Every candle has t at or after it.
     # Format: int64.
     window_start: int
     # 5m and 1h only: the end of the covered window, unix seconds, exclusive. Every candle has t before it. A
     # bucket inside the window with no candle had no Polymarket price; nothing is filled in. Format: int64.
     window_end: int
-    # 5m and 1h only: newest live CLOB observation or batch-prices-history backfill instant behind the series.
-    # Format: date-time.
+    # 5m and 1h only: newest live CLOB observation or Data API /v2/prices-history backfill instant behind the
+    # series. Format: date-time.
     observed_at: str
 
 
@@ -7009,7 +7217,7 @@ class Candle(_CandleRequired, total=False):
     prices."""
     # Present on 5m and 1h candles and on open-market 1d/1w candles enriched with live CLOB ticks; absent on
     # stored-only 1d and 1w candles. provider_bucket: Polymarket's historical five-minute or hourly bucket from
-    # CLOB ...
+    # Data API ...
     basis: Literal["provider_bucket", "provisional_minutes", "live_clob"] | str
 
 
@@ -7034,7 +7242,7 @@ class Clv(TypedDict):
     # Set exactly when status is unavailable: the close's own unavailable_reason (GET
     # /api/v1/market/{condition_id}/close), or anchor_stale when kickoff moved more than six hours after the close
     # was captured.
-    unavailable_reason: Literal["no_observation_in_lookback", "provider_empty_window", "provider_invalid_contract", "capture_window_closed", "no_game_start_time", "not_one_sided_resolution", "not_captured", "close_token_mismatch", "anchor_stale", "outcome_unknown"] | str | None
+    unavailable_reason: ClvUnavailableReason | None
     outcome: ClvOutcome
     # Both outcomes of the market, the first (YES) then the second (NO).
     outcomes: list[ClvOutcome]
@@ -7048,6 +7256,9 @@ class Clv(TypedDict):
     clv: ClvClv
     # The CLV definition, clv@v1, the large trades' own.
     basis_version: str
+
+
+ClvUnavailableReason = Union[Literal["no_observation_in_lookback", "provider_empty_window", "provider_invalid_contract", "capture_window_closed", "no_game_start_time", "not_one_sided_resolution", "not_captured", "close_token_mismatch", "anchor_stale", "outcome_unknown"], str]
 
 
 class ClvOutcome(TypedDict):
@@ -7079,7 +7290,7 @@ class ClvClose(TypedDict):
     # The close endpoint's status for the market.
     status: Literal["measured", "pending", "unavailable"] | str
     # Set exactly when close.status is unavailable.
-    unavailable_reason: Literal["no_observation_in_lookback", "provider_empty_window", "provider_invalid_contract", "capture_window_closed", "no_game_start_time", "not_one_sided_resolution", "not_captured", "close_token_mismatch", "anchor_stale", "outcome_unknown"] | str | None
+    unavailable_reason: ClvUnavailableReason | None
     # The outcome's closing price, 0 to 1, whenever a close is stored: the stored YES price, or 1 minus it for the
     # NO leg. null otherwise, never 0.
     price: float | None
@@ -7349,9 +7560,9 @@ class MarketWalletsInOut(TypedDict):
     # Totals over every wallet that traded the market in the window, not only the listed 50.
     summary: MarketWalletsInOutSummary
     # Wallets whose net is positive, largest first, at most 25.
-    net_buyers: list[MarketWalletsInOutNetBuyersItem]
+    net_buyers: list[MarketWalletNet]
     # Wallets whose net is negative, most negative first, at most 25.
-    net_sellers: list[MarketWalletsInOutNetBuyersItem]
+    net_sellers: list[MarketWalletNet]
 
 
 class MarketWalletsInOutSummary(TypedDict):
@@ -7364,7 +7575,7 @@ class MarketWalletsInOutSummary(TypedDict):
     net_usd: float
 
 
-class MarketWalletsInOutNetBuyersItem(TypedDict):
+class MarketWalletNet(TypedDict):
     """One wallet's net in the window."""
     # Lowercase proxy wallet.
     address: str
@@ -7378,6 +7589,8 @@ class MarketWalletsInOutNetBuyersItem(TypedDict):
     trades: int
     # The wallet's newest trade on any market, at or before window_end; null when unknown. Format: date-time.
     last_traded_at: str | None
+    # Polymarket avatar URL (profileImage); null when none.
+    profile_image_url: str | None
 
 
 class _ListSuspiciousTradesResponseRequired(TypedDict):
@@ -7434,6 +7647,19 @@ class SuspiciousTradeTrader(TypedDict):
     id: str
     address: str
     username: str | None
+    # The wallet's first trade 0xinsider recorded, the same trader.first_trade_at a large trade carries. Equal to
+    # traded_at when the flagged fill was the wallet's first trade. Null until the wallet has one. Format: date-
+    # time.
+    first_trade_at: str | None
+    # Distinct other markets the wallet had traded before this fill, counted when the trade was scored. It does
+    # not change when the wallet trades again. Null unless prior_markets_status is counted.
+    prior_markets: int | None
+    # Why prior_markets holds a count or is null. counted: the exact count. not_counted: the wallet had traded
+    # more markets before the fill than the flag records a count for. unknown: the wallet's earlier trading was
+    # not ...
+    prior_markets_status: Literal["counted", "not_counted", "unknown", "not_recorded"] | str
+    # Polymarket avatar URL (profileImage); null when none.
+    profile_image_url: str | None
 
 
 class _SuspiciousTradeMarketRequired(TypedDict):
@@ -7625,8 +7851,8 @@ class Game(_GameRequired, total=False):
     # from ...
     volume: GameVolume
     # A tennis game's tournament edition: its tier, city and country, venue time zone and official dates, from
-    # 0xinsider's reviewed registry, the same facts the game's page states. Omitted outside tennis, on a finished
-    # game ...
+    # 0xinsider's reviewed registry, the same facts the game's page states. Omitted outside tennis, on a game read
+    # from ...
     tournament: GameTournament
     # An esports series' maps, each with its score per competitor and its result, the map in play, and when the
     # reading behind them was taken. The same per-map state the game's page shows. Present on every esports game,
@@ -7687,11 +7913,28 @@ class _GameCompetitorRequired(TypedDict):
 
 class GameCompetitor(_GameCompetitorRequired, total=False):
     """One side of the game."""
+    # The name the team goes by on screen, for example Kansas City Chiefs where name is Chiefs, or Texas Tech Red
+    # Raiders. The same name a Pick of the Day's sports_context gives the team. Omitted when 0xinsider holds no
+    # team ...
+    full_name: str
+    # The team's short code in upper case, for example KC. Omitted when 0xinsider holds no team record for this
+    # side, or the record has no code.
+    short_label: str
     # The provider's league-scoped competitor id, as a string. Omitted when the provider has not identified this
     # side; coverage.competitors then reads labels.
     provider_id: str
-    # Provider crest or logo URL. Omitted when there is none.
+    # Provider crest or logo URL. Omitted when there is none. A path that starts with /api/sports/team-logos/ is
+    # served from https://0xinsider.com and https://api.0xinsider.com.
     logo: str
+    # true when the logo's artwork disappears on a dark background, so draw it on a light plate. Omitted means
+    # false.
+    logo_mark_dark: bool
+    # true when the logo's artwork disappears on a white background, so draw it on a dark plate. Omitted means
+    # false.
+    logo_mark_light: bool
+    # true when logo_mark_dark and logo_mark_light are both measurements of this exact logo. Omitted means the
+    # logo has not been measured yet, so the two flags say nothing about it.
+    logo_mark_measured: bool
     # The provider's score for this side, verbatim. A string because the provider sends one: a set score, a map
     # score and a run total are not all integers. On ITF singles the provider can be API-Tennis, written as
     # Polymarket ...
@@ -7891,8 +8134,8 @@ class GameMarketQuote(_GameMarketQuoteRequired, total=False):
 
 
 class _GameFreshnessRequired(TypedDict):
-    # What produced this game: live or upcoming, the board half that carried it, or stored, the stored record of a
-    # started game that has left the board (GET /api/v1/games/{event_slug}, and GET /api/v1/games with a finished
+    # What produced this game: live or upcoming, the board half that carried it, or stored, its stored record. A
+    # stored game is a started game that has left the board (GET /api/v1/games/{event_slug}, and GET /api/v1/games
     # ...
     source: Literal["live", "upcoming", "stored"] | str
     # Whether that half returned a truthful source body for this read.
@@ -8083,24 +8326,30 @@ class GameSharpMoneyVerdict4(TypedDict):
 
 
 class GameSharpMoneyVerdict5(TypedDict):
-    kind: Literal["unavailable"]
+    kind: Literal["fades"]
+    label: str
+    pct: int
 
 
 class GameSharpMoneyVerdict6(TypedDict):
+    kind: Literal["unavailable"]
+
+
+class GameSharpMoneyVerdict7(TypedDict):
     divergence_pts: int
     kind: Literal["leans_over_price"]
     label: str
 
 
-class GameSharpMoneyVerdict7(TypedDict):
+class GameSharpMoneyVerdict8(TypedDict):
     kind: Literal["no_clear_lean"]
 
 
-class GameSharpMoneyVerdict8(TypedDict):
+class GameSharpMoneyVerdict9(TypedDict):
     kind: Literal["withheld"]
 
 
-GameSharpMoneyVerdict = Union[GameSharpMoneyVerdict1, GameSharpMoneyVerdict2, GameSharpMoneyVerdict3, GameSharpMoneyVerdict4, GameSharpMoneyVerdict5, GameSharpMoneyVerdict6, GameSharpMoneyVerdict7, GameSharpMoneyVerdict8]
+GameSharpMoneyVerdict = Union[GameSharpMoneyVerdict1, GameSharpMoneyVerdict2, GameSharpMoneyVerdict3, GameSharpMoneyVerdict4, GameSharpMoneyVerdict5, GameSharpMoneyVerdict6, GameSharpMoneyVerdict7, GameSharpMoneyVerdict8, GameSharpMoneyVerdict9]
 
 
 class GameSharpMoneyAtKickoff1(TypedDict):
@@ -8349,8 +8598,8 @@ class SingleGame(_SingleGameRequired, total=False):
     # from ...
     volume: GameVolume
     # A tennis game's tournament edition: its tier, city and country, venue time zone and official dates, from
-    # 0xinsider's reviewed registry, the same facts the game's page states. Omitted outside tennis, on a finished
-    # game ...
+    # 0xinsider's reviewed registry, the same facts the game's page states. Omitted outside tennis, on a game read
+    # from ...
     tournament: GameTournament
     # An esports series' maps, each with its score per competitor and its result, the map in play, and when the
     # reading behind them was taken. The same per-map state the game's page shows. Present on every esports game,
@@ -8365,6 +8614,10 @@ class _ListGameMarketsResponseRequired(TypedDict):
     has_more: bool
     meta: ResponseMeta
     object: str
+    # The game's main full-game spread and main total: the one line of each ladder the 0xinsider sports board
+    # prints, as the board chose them: its build before kickoff, and the same rule on each line's live order book
+    # while ...
+    main_lines: ListGameMarketsResponseMainLines
 
 
 class ListGameMarketsResponse(_ListGameMarketsResponseRequired, total=False):
@@ -8550,6 +8803,53 @@ class ListGameMarketsResponseFamiliesItemVolume1(TypedDict):
     value: float
 
 
+class ListGameMarketsResponseMainLines(TypedDict):
+    """The game's main full-game spread and main total: the one line of each ladder the 0xinsider sports
+    board prints, as the board chose them: its build before kickoff, and the same rule on each line's
+    live order book while the game is in play. The rule: Polymarket's spreadsMainLine or totalsMainLine
+    when it names a quoted line, else the quoted line priced nearest even (outcome 0 nearest 0.5; ties
+    to the more traded line). The game's, like families: no filter or cursor changes it. No price: read
+    the market's row with expand=quotes, or its snapshot."""
+    # When the books the choice was made from were last known current; null when status is unavailable. Once the
+    # game has kicked off they are chosen again from live order books about every 20 seconds and dated by the
+    # oldest ...
+    chosen_at: str | None
+    # The main full-game spread (sports_market_type spreads): id, condition_id and line as read when chosen, then
+    # title, line_outcome_index and status from the market's row. null when Polymarket listed no quoted spread for
+    # ...
+    spread: GameMainLine | None
+    # available: the board chose them as of chosen_at, and a null line means Polymarket listed no quoted line of
+    # that family then. unavailable: no board build in the last two hours held this game (settled, not yet on a
+    # board, ...
+    status: Literal["available", "unavailable"] | str
+    # The main full-game total (sports_market_type totals), by the same rule with totalsMainLine; the same fields
+    # as spread. null when Polymarket listed no quoted total for the game at chosen_at, or when status is
+    # unavailable.
+    total: GameMainLine | None
+
+
+class _GameMainLineRequired(TypedDict):
+    condition_id: str
+    # The mkt_-prefixed market id, as on its row in data.
+    id: str
+    # The provider's line, verbatim, as the build read it (-7.5, 222.5).
+    line: float
+
+
+class GameMainLine(_GameMainLineRequired, total=False):
+    """One main line of a game, as the 0xinsider sports board's build chose it: the market the board prints
+    in that column (#37701). The side a spread line belongs to is in title and line_outcome_index; the
+    outcomes and their token ids are on the market's row in data, and id reads the market anywhere else."""
+    # The outcome index line belongs to, from the market's row; absent when the provider does not orient it or
+    # this read holds no row for the market.
+    line_outcome_index: int
+    # The row's status now: closed means the line closed after it was chosen, and the next board build chooses
+    # again. Absent when this read holds no row for the market.
+    status: str
+    # The market's title from its row (Spread: Lakers (-7.5)); absent when this read holds no row for the market.
+    title: str
+
+
 class GetGameSharpMoneyResponse(TypedDict):
     object: Literal["game_sharp_money"]
     data: GameSharpMoney
@@ -8567,6 +8867,10 @@ class ListGameTradesResponse(TypedDict):
     # true when the rows are the game's last complete read, served while its refresh runs. Read again in a few
     # seconds for the live rows.
     source_stale: bool
+    # RFC 3339 timestamp dating the underlying source copy the rows came from. Tracks the live stream stamp for
+    # stream-covered games, or Polymarket's origin answer time computed from CloudFront Date and Age headers (up
+    # to 300 ...
+    source_as_of: str | None
     meta: ResponseMeta
 
 
@@ -8602,6 +8906,8 @@ class GameTradeTrader(TypedDict):
     display_name: str
     # The trader's grade today; null for an ungraded or untracked wallet.
     grade: Literal["S", "A", "B", "C", "D", "F", None] | str | None
+    # Polymarket avatar URL (profileImage); null when none.
+    profile_image_url: str | None
 
 
 class GameTradeMarket(TypedDict):
@@ -8854,7 +9160,7 @@ class WebhookEndpoint(_WebhookEndpointRequired, total=False):
     verification: WebhookVerification
 
 
-WebhookEventType = Union[Literal["large_trade_inserted_v2", "large_trades_inserted", "whale_trades_inserted", "live_sports_updated", "trader_synced", "whale_trader_synced", "large_positions_updated", "wallet_grade_changed", "suspicious_trade_flagged", "insider_radar_flag_raised", "sharp_money_flow_detected", "smart_money_flow_detected", "export_job_ready", "export_job_failed", "export_job_expired", "export_job_cancelled", "market_price_moved", "market_settled", "pick_of_the_day_published", "pick_of_the_day_settled", "pick_of_the_day_withdrawn"], str]
+WebhookEventType = Union[Literal["large_trade_inserted_v2", "large_trades_inserted", "whale_trades_inserted", "live_sports_updated", "trader_synced", "whale_trader_synced", "large_positions_updated", "wallet_grade_changed", "suspicious_trade_flagged", "insider_radar_flag_raised", "sharp_money_flow_detected", "smart_money_flow_detected", "export_job_ready", "export_job_failed", "export_job_expired", "export_job_cancelled", "market_price_moved", "market_settled", "pick_of_the_day_published", "pick_of_the_day_settled", "pick_of_the_day_withdrawn", "pick_of_the_day_backing_exited"], str]
 
 
 class LargeTradeSubscriptionFilters(TypedDict, total=False):
@@ -10797,7 +11103,7 @@ class _EdgeHunterObservationRequired(TypedDict):
     # before emission.
     token_id: str
     # Canonical sport bucket.
-    category: Literal["Basketball", "Football", "Baseball", "Hockey", "MMA", "Boxing", "Soccer", "Cricket", "Golf", "Tennis", "Esports", "Racing", "Table Tennis", "Pickleball"] | str
+    category: EdgeHunterSport
     # Raw provider category as stored.
     raw_category: str | None
     # Provider-backed market title.
@@ -10900,6 +11206,9 @@ class EdgeHunterObservation(_EdgeHunterObservationRequired, total=False):
     indexed_graded_holders_min_25_usd: int
 
 
+EdgeHunterSport = Union[Literal["Basketball", "Football", "Baseball", "Hockey", "MMA", "Boxing", "Soccer", "Cricket", "Golf", "Tennis", "Esports", "Racing", "Table Tennis", "Pickleball"], str]
+
+
 class EdgeHunterObservationDegradationReason(TypedDict):
     """One observed cause of operational degradation in the canonical all-sports observation generation.
     Reasons are independent of the one-terminal-per-input funnel and remain unchanged through category,
@@ -10950,7 +11259,7 @@ class EdgeHunterFunnelReport(TypedDict):
 
 class EdgeHunterSportFunnelReport(TypedDict):
     """Independent sports-board supply plus stored-universe terminal accounting for one canonical sport."""
-    sport: Literal["Basketball", "Football", "Baseball", "Hockey", "MMA", "Boxing", "Soccer", "Cricket", "Golf", "Tennis", "Esports", "Racing", "Table Tennis", "Pickleball"] | str
+    sport: EdgeHunterSport
     # Unique condition ids independently visible on the provider-first sports board.
     board_input: int
     # Whether the always-applicable live-board source completed as available. False can mean a completed source
@@ -10988,7 +11297,7 @@ class EdgeHunterObservationDeparture(TypedDict):
     condition_id: str
     event_slug: str | None
     # Canonical sport bucket the departed card carried.
-    category: Literal["Basketball", "Football", "Baseball", "Hockey", "MMA", "Boxing", "Soccer", "Cricket", "Golf", "Tennis", "Esports", "Racing", "Table Tennis", "Pickleball"] | str
+    category: EdgeHunterSport
     # The departed card's admitted_by: the response's admission on an admission response.
     admitted_by: Literal["most_held", "soonest_kickoff", "most_held_48h", "most_held_48h_by_type", "most_held_48h_min_25_usd"] | str
     # Kickoff the departed card carried, in UTC. The entry leaves the list once it passes. Format: date-time.
@@ -11005,7 +11314,7 @@ class EdgeHunterObservationDeparture(TypedDict):
 # Closed 26-value terminal-reason vocabulary for the accountable Edge Hunter observation funnel. capacity_limited
 # is intentional bounded provider-work admission and does not itself set the snapshot degraded.
 # board_source_unavailable is a completed board-source failure; board_deadline_unavailable ...
-EdgeHunterObservationTerminalReason = Union[Literal["outside_horizon", "resolved", "provider_closed", "provider_excluded", "invalid_market", "missing_token", "missing_stored_market", "not_provider_live", "board_source_unavailable", "board_deadline_unavailable", "primary_slate_candidate", "zero_indexed_holder_research", "capacity_limited", "provider_unavailable", "holder_deadline_unavailable", "holder_computation_unavailable", "holder_scan_incomplete", "no_current_graded_holder", "split_holder_pile", "game_conflict", "price_unavailable", "wider_holder_emitted", "in_play_emitted", "in_play_stale_observed", "in_play_directional_unavailable", "internal_unclassified"], str]
+EdgeHunterObservationTerminalReason = Union[Literal["outside_horizon", "resolved", "provider_closed", "provider_excluded", "invalid_market", "missing_token", "missing_stored_market", "not_provider_live", "board_source_unavailable", "board_deadline_unavailable", "primary_slate_candidate", "zero_indexed_holder_research", "capacity_limited", "provider_unavailable", "holder_deadline_unavailable", "holder_computation_unavailable", "holder_scan_incomplete", "no_current_graded_holder", "split_holder_pile", "game_conflict", "price_unavailable", "wider_holder_emitted", "in_play_emitted", "in_play_stale_observed", "in_play_directional_unavailable", "internal_unclassified", "price_at_ceiling"], str]
 
 
 class _EdgeHunterMostHeld48hCutoffRequired(TypedDict):
@@ -11067,6 +11376,14 @@ class EdgeHunterObservationPlaceExit(TypedDict):
     # provider_excluded when the provider stopped its game or its price is decided, primary_slate_candidate when
     # view=signals ...
     reason: EdgeHunterObservationTerminalReason | None
+    # The backed outcome midpoint price the wider_holder card last showed during this stay before it ended. null
+    # when the stay emitted no card, when the previous card ledger was unavailable, or for exits recorded before
+    # this ...
+    price: float | None
+    # The backed outcome label the wider_holder card last showed during this stay before it ended. null when the
+    # stay emitted no card, when the previous card ledger was unavailable, or for exits recorded before this field
+    # ...
+    side: str | None
 
 
 class ExportJobCancelledEvent(TypedDict):
@@ -11167,10 +11484,7 @@ class InsiderRadarFlagRaisedEvent(TypedDict):
     data: SuspiciousTradeFlaggedData
 
 
-class SuspiciousTradeFlaggedData(TypedDict):
-    """`suspicious_trade_flagged` data (Pro and Max): a trade's suspicion score crossed the flag threshold
-    for the first time. The deprecated spelling `insider_radar_flag_raised` delivers the same object
-    until its sunset on 2027-02-01 (#29352)."""
+class _SuspiciousTradeFlaggedDataRequired(TypedDict):
     # Numeric id of the flagged trade, a JSON number. It is the `id` that `GET /api/v1/large-trades/{id}` accepts.
     trade_id: int
     # Address of the wallet that made the trade.
@@ -11189,6 +11503,15 @@ class SuspiciousTradeFlaggedData(TypedDict):
     size: float
     # Fill price of the flagged trade.
     price: float
+
+
+class SuspiciousTradeFlaggedData(_SuspiciousTradeFlaggedDataRequired, total=False):
+    """`suspicious_trade_flagged` data (Pro and Max): a trade's suspicion score crossed the flag threshold
+    for the first time. The deprecated spelling `insider_radar_flag_raised` delivers the same object
+    until its sunset on 2027-02-01 (#29352)."""
+    # Fill direction on the outcome leg in `side` (`BUY` or `SELL`). Present on every new event; omitted on
+    # redeliveries of stored webhook payloads recorded before this field shipped.
+    trade_side: Literal["BUY", "SELL"] | str
 
 
 class LargePositionsUpdatedEvent(TypedDict):
@@ -11370,6 +11693,59 @@ class MarketSettledEvent(TypedDict):
     data: MarketSettledData
 
 
+class PickOfTheDayBackingExitedEvent(TypedDict):
+    """Dormant (retired): published Pick of the Day selections keep backing_status set to active and retain
+    entry_authorization through kickoff, so no new pick_of_the_day_backing_exited events are emitted.
+    Read per-holder after_release states on GET /api/v1/pick-of-the-day for individual wallet changes
+    after release."""
+    # Stable event id, identical across retries of the same logical event.
+    id: str
+    type: Literal["pick_of_the_day_backing_exited"]
+    # When the producer recorded the event; for a trade event, the fill time. Retries resend the same body, so it
+    # is not the time of the attempt. Format: date-time.
+    created_at: str
+    data: PickOfTheDayBackingExitedData
+
+
+class _PickOfTheDayBackingExitedDataRequired(TypedDict):
+    backed_outcome_index: int
+    backed_side: str
+    backing_status: Literal["active", "exited_pregame"] | str
+    category: str
+    condition_id: str
+    display_category: str
+    # Format: date-time.
+    exited_at: str
+    holders_exited: int
+    holders_remaining: int
+    # Format: date-time.
+    kickoff: str | None
+    market_slug: str | None
+    matchup: str
+    permalink: str
+    # Format: date.
+    pick_date: str
+    pick_id: int
+    pick_rank: int
+    # Format: date-time.
+    published_at: str
+    rarity: Literal["epic", "legendary", "mythic", "sharp"] | str
+    release_price: float | None
+    required_tier: Literal["free", "pro", "max"] | str
+    season: int
+    season_label: str
+    season_year: int
+    stake_units: float
+    stake_units_display: str
+
+
+class PickOfTheDayBackingExitedData(_PickOfTheDayBackingExitedDataRequired, total=False):
+    """`pick_of_the_day_backing_exited` webhook data, also the `pick_of_the_day_backing_exited` frame on
+    GET /api/v1/stream: a pending Pick of the Day selection's smart-money backing exited before kickoff
+    and automated entry closed. Delivered only to active subscribers whose plan covers `required_tier`."""
+    season_number: int
+
+
 class PickOfTheDayPublishedEvent(TypedDict):
     """Fires once per slot when a Pick of the Day selection is published and sealed before kickoff.
     Delivered only to active endpoints whose owner plan covers required_tier: Pro and Max receive free
@@ -11383,11 +11759,7 @@ class PickOfTheDayPublishedEvent(TypedDict):
     data: PickOfTheDayPublishedData
 
 
-class PickOfTheDayPublishedData(TypedDict):
-    """`pick_of_the_day_published` webhook data, also the `pick_of_the_day_published` frame on GET
-    /api/v1/stream: a Pick of the Day selection published and sealed before kickoff. Delivered only when
-    the subscriber's plan covers required_tier (Pro and Max receive free and pro selections; Max alone
-    receives max selections)."""
+class _PickOfTheDayPublishedDataRequired(TypedDict):
     backed_outcome_index: int
     backed_side: str
     category: str
@@ -11406,6 +11778,20 @@ class PickOfTheDayPublishedData(TypedDict):
     published_at: str
     release_price: float | None
     required_tier: Literal["free", "pro", "max"] | str
+    rarity: Literal["epic", "legendary", "mythic", "sharp"] | str
+    season: int
+    season_label: str
+    season_year: int
+    stake_units: float
+    stake_units_display: str
+
+
+class PickOfTheDayPublishedData(_PickOfTheDayPublishedDataRequired, total=False):
+    """`pick_of_the_day_published` webhook data, also the `pick_of_the_day_published` frame on GET
+    /api/v1/stream: a Pick of the Day selection published and sealed before kickoff. Delivered only when
+    the subscriber's plan covers required_tier (Pro and Max receive free and pro selections; Max alone
+    receives max selections)."""
+    season_number: int
 
 
 class PickOfTheDaySettledEvent(TypedDict):
@@ -11421,10 +11807,7 @@ class PickOfTheDaySettledEvent(TypedDict):
     data: PickOfTheDaySettledData
 
 
-class PickOfTheDaySettledData(TypedDict):
-    """`pick_of_the_day_settled` webhook data, also the `pick_of_the_day_settled` frame on GET
-    /api/v1/stream: a published Pick of the Day selection transitioned from pending to win, loss or
-    void. Delivered to active Pro and Max subscribers across all slots."""
+class _PickOfTheDaySettledDataRequired(TypedDict):
     backed_outcome_index: int
     backed_side: str
     category: str
@@ -11447,6 +11830,19 @@ class PickOfTheDaySettledData(TypedDict):
     # Format: date-time.
     settled_at: str
     unit_score: float | None
+    rarity: Literal["epic", "legendary", "mythic", "sharp"] | str
+    season: int
+    season_label: str
+    season_year: int
+    stake_units: float
+    stake_units_display: str
+
+
+class PickOfTheDaySettledData(_PickOfTheDaySettledDataRequired, total=False):
+    """`pick_of_the_day_settled` webhook data, also the `pick_of_the_day_settled` frame on GET
+    /api/v1/stream: a published Pick of the Day selection transitioned from pending to win, loss or
+    void. Delivered to active Pro and Max subscribers across all slots."""
+    season_number: int
 
 
 class PickOfTheDayWithdrawnEvent(TypedDict):
@@ -11461,10 +11857,7 @@ class PickOfTheDayWithdrawnEvent(TypedDict):
     data: PickOfTheDayWithdrawnData
 
 
-class PickOfTheDayWithdrawnData(TypedDict):
-    """`pick_of_the_day_withdrawn` webhook data, also the `pick_of_the_day_withdrawn` frame on GET
-    /api/v1/stream: a published Pick of the Day recommendation was withdrawn. Delivered to active Pro
-    and Max subscribers across all slots."""
+class _PickOfTheDayWithdrawnDataRequired(TypedDict):
     backed_outcome_index: int
     backed_side: str
     category: str
@@ -11486,6 +11879,19 @@ class PickOfTheDayWithdrawnData(TypedDict):
     withdrawal_reason: Literal["provider_game_cancelled", "published_after_kickoff"] | str
     # Format: date-time.
     withdrawn_at: str
+    rarity: Literal["epic", "legendary", "mythic", "sharp"] | str
+    season: int
+    season_label: str
+    season_year: int
+    stake_units: float
+    stake_units_display: str
+
+
+class PickOfTheDayWithdrawnData(_PickOfTheDayWithdrawnDataRequired, total=False):
+    """`pick_of_the_day_withdrawn` webhook data, also the `pick_of_the_day_withdrawn` frame on GET
+    /api/v1/stream: a published Pick of the Day recommendation was withdrawn. Delivered to active Pro
+    and Max subscribers across all slots."""
+    season_number: int
 
 
 class SharpMoneyFlowDetectedEvent(TypedDict):
@@ -11628,4 +12034,4 @@ class WhaleTradesInsertedEvent(TypedDict):
 
 
 # Any webhook delivery body, discriminated by its type key.
-WebhookEvent = Union[ExportJobCancelledEvent, ExportJobExpiredEvent, ExportJobFailedEvent, ExportJobReadyEvent, InsiderRadarFlagRaisedEvent, LargePositionsUpdatedEvent, LargeTradeInsertedV2Event, LargeTradesInsertedEvent, LiveSportsUpdatedEvent, MarketPriceMovedEvent, MarketSettledEvent, PickOfTheDayPublishedEvent, PickOfTheDaySettledEvent, PickOfTheDayWithdrawnEvent, SharpMoneyFlowDetectedEvent, SmartMoneyFlowDetectedEvent, SuspiciousTradeFlaggedEvent, TraderSyncedEvent, WalletGradeChangedEvent, WhaleTraderSyncedEvent, WhaleTradesInsertedEvent]
+WebhookEvent = Union[ExportJobCancelledEvent, ExportJobExpiredEvent, ExportJobFailedEvent, ExportJobReadyEvent, InsiderRadarFlagRaisedEvent, LargePositionsUpdatedEvent, LargeTradeInsertedV2Event, LargeTradesInsertedEvent, LiveSportsUpdatedEvent, MarketPriceMovedEvent, MarketSettledEvent, PickOfTheDayBackingExitedEvent, PickOfTheDayPublishedEvent, PickOfTheDaySettledEvent, PickOfTheDayWithdrawnEvent, SharpMoneyFlowDetectedEvent, SmartMoneyFlowDetectedEvent, SuspiciousTradeFlaggedEvent, TraderSyncedEvent, WalletGradeChangedEvent, WhaleTraderSyncedEvent, WhaleTradesInsertedEvent]

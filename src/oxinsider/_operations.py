@@ -1810,7 +1810,7 @@ class OperationsMixin:
 
         Query parameters:
             date: A product day (America/New_York) in YYYY-MM-DD format, on or before today. Omit it, or send today, for the current read. A past day with no published pick ...
-            view: full (default) is the whole recorded set: every pick with its thesis, and its holders, lead backer, sports context and entry_authorization when recorded, and ...
+            view: full (default) is the whole recorded set: every pick with its thesis, and its holders, lead backer, sports context, backing_status and entry_authorization when ...
             pick_id: One entitled published pick, by its stable decimal-string pick_id. Without date it reads the pick on its own product day, whatever day published it, under the ...
         """
         result: GetPickOfTheDayResponse | NotModifiedResponse = self._call("getPickOfTheDay", path_params={}, query={"date": date, "view": view, "pick_id": pick_id}, if_none_match=if_none_match)
@@ -1824,9 +1824,11 @@ class OperationsMixin:
         limit: int | None = None,
         cursor: str | None = None,
         outcome: Literal["win", "loss", "void", "pending"] | None = None,
+        rarity: Literal["sharp", "epic", "legendary", "mythic"] | None = None,
         category: str | None = None,
         from_: str | None = None,
         to: str | None = None,
+        season: str | None = None,
         if_none_match: None = None,
     ) -> GetPickOfTheDayArchiveResponse: ...
 
@@ -1838,9 +1840,11 @@ class OperationsMixin:
         limit: int | None = None,
         cursor: str | None = None,
         outcome: Literal["win", "loss", "void", "pending"] | None = None,
+        rarity: Literal["sharp", "epic", "legendary", "mythic"] | None = None,
         category: str | None = None,
         from_: str | None = None,
         to: str | None = None,
+        season: str | None = None,
         if_none_match: str | None,
     ) -> GetPickOfTheDayArchiveResponse | NotModifiedResponse: ...
 
@@ -1851,9 +1855,11 @@ class OperationsMixin:
         limit: int | None = None,
         cursor: str | None = None,
         outcome: Literal["win", "loss", "void", "pending"] | None = None,
+        rarity: Literal["sharp", "epic", "legendary", "mythic"] | None = None,
         category: str | None = None,
         from_: str | None = None,
         to: str | None = None,
+        season: str | None = None,
         if_none_match: str | None = None,
     ) -> GetPickOfTheDayArchiveResponse | NotModifiedResponse:
         """Get the Pick of the Day track record.
@@ -1873,11 +1879,13 @@ class OperationsMixin:
             limit: Rows per page of picks, 1 to 200, default 50. An integer outside that range is clamped into it, like every list limit, and X-Effective-Query reports the limit ...
             cursor: The page.next_cursor of the previous page: the rows after it, newest first. A cursor is a position in the record, pick_date.pick_rank (YYYY-MM-DD.N), so a pick ...
             outcome: Filter picks by settlement status (case-insensitive): win, loss, void, or pending. Filters picks before pagination, while days and hit_rate still describe the ...
+            rarity: Filter picks by card tier (case-insensitive): sharp, epic, legendary, or mythic. Filters picks before pagination, while days, hit_rate, and drop_rates still ...
             category: Case-insensitive sport or league filter matched against each visible row's category (for example Basketball or Soccer) or display_category (for example NBA, ...
             from_: Inclusive start product day (America/New_York) in YYYY-MM-DD form, filtering picks where pick_date >= from. Malformed dates or from > to return 400 bad_request ...
             to: Inclusive end product day (America/New_York) in YYYY-MM-DD form, filtering picks where pick_date <= to. Malformed dates return 400 bad_request with ...
+            season: Season scope: all (default, all seasons combined), current (active product-day season), or a positive season number (1 for Season I, 2 for Season II). Scopes ...
         """
-        result: GetPickOfTheDayArchiveResponse | NotModifiedResponse = self._call("getPickOfTheDayArchive", path_params={}, query={"view": view, "limit": limit, "cursor": cursor, "outcome": outcome, "category": category, "from": from_, "to": to}, if_none_match=if_none_match)
+        result: GetPickOfTheDayArchiveResponse | NotModifiedResponse = self._call("getPickOfTheDayArchive", path_params={}, query={"view": view, "limit": limit, "cursor": cursor, "outcome": outcome, "rarity": rarity, "category": category, "from": from_, "to": to, "season": season}, if_none_match=if_none_match)
         return result
 
     @overload
@@ -1885,7 +1893,8 @@ class OperationsMixin:
         self,
         *,
         view: Literal["full", "summary"] | None = None,
-        sections: list[Literal["hit_rate", "series", "market_expectations", "outcome_stats", "ask_comparison", "days", "categories", "sports", "tiers", "months", "price_bands", "market_types", "total_sides", "streaks", "records", "voids"]] | None = None,
+        sections: list[Literal["hit_rate", "series", "market_expectations", "outcome_stats", "ask_comparison", "days", "categories", "sports", "tiers", "rarities", "months", "price_bands", "market_types", "total_sides", "streaks", "records", "voids", "seasons", "drop_rates"]] | None = None,
+        season: str | None = None,
         if_none_match: None = None,
     ) -> GetPickOfTheDayStatsResponse: ...
 
@@ -1894,7 +1903,8 @@ class OperationsMixin:
         self,
         *,
         view: Literal["full", "summary"] | None = None,
-        sections: list[Literal["hit_rate", "series", "market_expectations", "outcome_stats", "ask_comparison", "days", "categories", "sports", "tiers", "months", "price_bands", "market_types", "total_sides", "streaks", "records", "voids"]] | None = None,
+        sections: list[Literal["hit_rate", "series", "market_expectations", "outcome_stats", "ask_comparison", "days", "categories", "sports", "tiers", "rarities", "months", "price_bands", "market_types", "total_sides", "streaks", "records", "voids", "seasons", "drop_rates"]] | None = None,
+        season: str | None = None,
         if_none_match: str | None,
     ) -> GetPickOfTheDayStatsResponse | NotModifiedResponse: ...
 
@@ -1902,7 +1912,8 @@ class OperationsMixin:
         self,
         *,
         view: Literal["full", "summary"] | None = None,
-        sections: list[Literal["hit_rate", "series", "market_expectations", "outcome_stats", "ask_comparison", "days", "categories", "sports", "tiers", "months", "price_bands", "market_types", "total_sides", "streaks", "records", "voids"]] | None = None,
+        sections: list[Literal["hit_rate", "series", "market_expectations", "outcome_stats", "ask_comparison", "days", "categories", "sports", "tiers", "rarities", "months", "price_bands", "market_types", "total_sides", "streaks", "records", "voids", "seasons", "drop_rates"]] | None = None,
+        season: str | None = None,
         if_none_match: str | None = None,
     ) -> GetPickOfTheDayStatsResponse | NotModifiedResponse:
         """Get the Pick of the Day track-record breakdown.
@@ -1910,9 +1921,9 @@ class OperationsMixin:
         ``GET /api/v1/pick-of-the-day/stats`` (operationId ``getPickOfTheDayStats``).
 
         The figures behind the stats page, computed from the same rows the archive publishes:
-        the hit rate, the win rate the market expected at publication, flat-stake outcome stats
-        (drawdown, rolling form, profit factor, concentration), and buckets by day, sport,
-        category, access group, month, entry-price ...
+        the hit rate, the win rate the market expected at publication, tier-weighted outcome
+        stats (drawdown, rolling form, profit factor, concentration at each pick's stake_units *
+        $1,000 stake), and buckets by day, ...
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
@@ -1920,14 +1931,17 @@ class OperationsMixin:
         Query parameters:
             view: full (default) is every section. summary returns view, sections and every section except the five that grow with the record: series, days, categories, months ...
             sections: Exactly the sections to return, in the body's order whatever the request order. Repeatable and comma-separated: hit_rate, series, market_expectations, ...
+            season: Season scope: all (default, all seasons combined), current (active product-day season), or a positive season number (1 for Season I, 2 for Season II). Scopes ...
         """
-        result: GetPickOfTheDayStatsResponse | NotModifiedResponse = self._call("getPickOfTheDayStats", path_params={}, query={"view": view, "sections": sections}, if_none_match=if_none_match)
+        result: GetPickOfTheDayStatsResponse | NotModifiedResponse = self._call("getPickOfTheDayStats", path_params={}, query={"view": view, "sections": sections, "season": season}, if_none_match=if_none_match)
         return result
 
     @overload
     def get_pick_of_the_day_ledger(
         self,
         *,
+        season: str | None = None,
+        rarity: Literal["sharp", "epic", "legendary", "mythic"] | None = None,
         if_none_match: None = None,
     ) -> GetPickOfTheDayLedgerResponse: ...
 
@@ -1935,12 +1949,16 @@ class OperationsMixin:
     def get_pick_of_the_day_ledger(
         self,
         *,
+        season: str | None = None,
+        rarity: Literal["sharp", "epic", "legendary", "mythic"] | None = None,
         if_none_match: str | None,
     ) -> GetPickOfTheDayLedgerResponse | NotModifiedResponse: ...
 
     def get_pick_of_the_day_ledger(
         self,
         *,
+        season: str | None = None,
+        rarity: Literal["sharp", "epic", "legendary", "mythic"] | None = None,
         if_none_match: str | None = None,
     ) -> GetPickOfTheDayLedgerResponse | NotModifiedResponse:
         """Get the Pick of the Day commitment ledger.
@@ -1954,8 +1972,12 @@ class OperationsMixin:
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
+
+        Query parameters:
+            season: Season scope: all (default, every published pick across all seasons), current (active product-day season), or a positive season number (1 for Season I, 2 for ...
+            rarity: Card-tier filter (case-insensitive): sharp, epic, legendary, or mythic. Filters entries[] and recomputes entry_count, sealed_count, opened_count, and ...
         """
-        result: GetPickOfTheDayLedgerResponse | NotModifiedResponse = self._call("getPickOfTheDayLedger", path_params={}, query={}, if_none_match=if_none_match)
+        result: GetPickOfTheDayLedgerResponse | NotModifiedResponse = self._call("getPickOfTheDayLedger", path_params={}, query={"season": season, "rarity": rarity}, if_none_match=if_none_match)
         return result
 
     def list_trending_wallets(
@@ -2066,7 +2088,7 @@ class OperationsMixin:
             league: A league slug of the sport, for example premier-league or cs2, from GET /api/v1/leaderboard/leagues. Omit it for the sport board.
             sort: Ranking axis. Any other value returns 400 bad_request with error.param=sort.
             limit: Rows to return from the top of the board. Out-of-range values are clamped to 1..100.
-            execution_mode: Filter rows by deterministic execution-mode classification over settled sports and esports $20+ sample markets (since 2026-12-01, #37269). Repeatable and ...
+            execution_mode: Filter rows by deterministic per-sport (or per-league when league is set) execution-mode classification over settled $20+ sample markets in that sport or ...
         """
         result: GetSportLeaderboardResponse | NotModifiedResponse = self._call("getSportLeaderboard", path_params={"sport": sport}, query={"league": league, "sort": sort, "limit": limit, "execution_mode": execution_mode}, if_none_match=if_none_match)
         return result
@@ -2826,9 +2848,9 @@ class OperationsMixin:
         ``GET /api/v1/market/{condition_id}/candles`` (operationId ``getMarketCandles``).
 
         Provider-first bucketed OHLC price candles for a market's outcome tokens, open or
-        resolved. resolution=5m and 1h backfill historical buckets in a single Polymarket CLOB
-        POST /batch-prices-history call (basis provider_bucket) and splice sub-second rolling
-        OHLC bars aggregated from live CLOB quotes ...
+        resolved. resolution=5m and 1h backfill historical buckets from Polymarket Data API GET
+        /v2/prices-history (basis provider_bucket) and splice sub-second rolling OHLC bars
+        aggregated from live CLOB quotes and trades ...
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
@@ -3308,6 +3330,7 @@ class OperationsMixin:
         self,
         *,
         sport: str | None = None,
+        category: str | None = None,
         league: str | None = None,
         status: Literal["scheduled", "live", "paused", "ended", "postponed", "cancelled", "suspended", "delayed", "unknown"] | None = None,
         starts_after: str | None = None,
@@ -3325,6 +3348,7 @@ class OperationsMixin:
         self,
         *,
         sport: str | None = None,
+        category: str | None = None,
         league: str | None = None,
         status: Literal["scheduled", "live", "paused", "ended", "postponed", "cancelled", "suspended", "delayed", "unknown"] | None = None,
         starts_after: str | None = None,
@@ -3341,6 +3365,7 @@ class OperationsMixin:
         self,
         *,
         sport: str | None = None,
+        category: str | None = None,
         league: str | None = None,
         status: Literal["scheduled", "live", "paused", "ended", "postponed", "cancelled", "suspended", "delayed", "unknown"] | None = None,
         starts_after: str | None = None,
@@ -3365,18 +3390,19 @@ class OperationsMixin:
         then returns ``NotModifiedResponse`` and your cached body is still current.
 
         Query parameters:
-            sport: Canonical sport bucket, case-insensitive, with - and _ read as a space: table-tennis and Table Tennis are the same bucket. Omit for every covered sport. A ...
+            sport: Canonical sport bucket (or known league code such as nba, nfl, ucl, nhl or mlb when league is omitted, plus american-football and gridiron aliases for ...
+            category: Alias for sport, matching sibling /api/v1 category filters: accepts canonical sport buckets, american-football / gridiron aliases for Football, and known ...
             league: League tag, case-insensitive, as this list's coverage.leagues spells it (GET /api/v1/coverage lists no leagues): nfl, epl, cs2, euroleague, cbb, cwbb, bkbsl. ...
             status: Keep only games in this state. ended, cancelled and postponed also list finished games that have left the live board, read from their stored records, for ...
             starts_after: RFC 3339 instant. Keep only games whose kickoff is at or after it. Games with no published kickoff are excluded whenever either bound is set. With a finished ...
             starts_before: RFC 3339 instant. Keep only games whose kickoff is at or before it. Must be at or after starts_after.
             window: Which games to read. all, the default, lists the whole covered catalog, which can start with games the provider still holds open weeks after kickoff. now lists ...
-            protocol_version: v1 lists the games with a market on Polymarket's CTF exchanges, v2 the ones with a market on Protocol V2 (ExchangeV3), and each listed game's markets[] keeps ...
+            protocol_version: v1 lists the games with a winner market on Polymarket's CTF exchanges, v2 the ones with a winner market on Protocol V2 (ExchangeV3), and each listed game's ...
             limit: Page size. Out-of-range values are clamped to 1..100.
-            cursor: Opaque gms_v1_ cursor from next_cursor. It pins the page position (kickoff and event_slug), not a snapshot: the catalog is live, so a game added or removed ...
+            cursor: Opaque gms_v2_ cursor from next_cursor. It pins the page position (kickoff and event_slug), not a snapshot: the catalog is live, so a game added or removed ...
             expand: sharp_money adds each game's sharp_money, the GameSharpMoney object GET /api/v1/games/{event_slug}/sharp-money returns, read from the sport board's cached ...
         """
-        result: ListGamesResponse | NotModifiedResponse = self._call("listGames", path_params={}, query={"sport": sport, "league": league, "status": status, "starts_after": starts_after, "starts_before": starts_before, "window": window, "protocol_version": protocol_version, "limit": limit, "cursor": cursor, "expand": expand}, if_none_match=if_none_match)
+        result: ListGamesResponse | NotModifiedResponse = self._call("listGames", path_params={}, query={"sport": sport, "category": category, "league": league, "status": status, "starts_after": starts_after, "starts_before": starts_before, "window": window, "protocol_version": protocol_version, "limit": limit, "cursor": cursor, "expand": expand}, if_none_match=if_none_match)
         return result
 
     @overload
@@ -3547,8 +3573,8 @@ class OperationsMixin:
 
         A game's newest fills across every market in it, newest first and live: the moneyline,
         spreads, totals and every prop, player props included. The same rows the 0xinsider game
-        page's activity list shows a Pro viewer, read from the same live stream. Every fill, not
-        only large ones: GET ...
+        page's activity list shows a Pro viewer. Every fill, not only large ones: GET
+        /api/v1/large-trades?event_slug= lists the ...
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
@@ -4722,10 +4748,10 @@ class OperationsMixin:
             kind: All views: sports excludes the Esports bucket; esports selects only Esports. Omit for both. Combines with other selections using AND. Selected reads echo ...
             sports: Canonical sport buckets, including Esports and Table Tennis, matched case-insensitively. Unknown names and league aliases such as NFL are rejected in sports; ...
             leagues: Normalized machine/provider league identities, such as nfl, cfb, nba, epl, cs2, lol, dota2 or valorant. Known wire/tag aliases normalize; other provider keys ...
-            market_types: Exact provider sports_market_type values. This is an open provider taxonomy, distinct from exact market IDs. Read market_context.market_type; missing selected ...
+            market_types: Provider sports_market_type values, normalized to trimmed lowercase and matched case-insensitively. This is an open provider taxonomy, distinct from exact ...
             condition_ids: Exact market selections. Raw provider condition IDs and the existing mkt_-prefixed aliases normalize to raw IDs. Unknown well-formed IDs return an empty ...
-            event_slugs: Exact provider event slugs. Use event_slug returned on the row; no title or slug-prefix guessing. All views. Repeat this query key or put comma-separated ...
-            series_slugs: Exact provider series slugs. Read market_context.series_slug; a missing selected series excludes the row. All views. Repeat this query key or put ...
+            event_slugs: Provider event slugs, normalized to trimmed lowercase and matched case-insensitively against either the row's exact event_slug or its canonical match stem (up ...
+            series_slugs: Provider series slugs, normalized to trimmed lowercase and matched case-insensitively. Read market_context.series_slug; a missing selected series excludes the ...
         """
         result: EdgeHunterBoardResponse | EdgeHunterSignalsResponse | EdgeHunterObservationsResponse | NotModifiedResponse = self._call("getEdgeHunter", path_params={}, query={"view": view, "category": category, "cohort": cohort, "admission": admission, "place_exits_since": place_exits_since, "min_grade": min_grade, "limit": limit, "cursor": cursor, "horizon_hours": horizon_hours, "kind": kind, "sports": sports, "leagues": leagues, "market_types": market_types, "condition_ids": condition_ids, "event_slugs": event_slugs, "series_slugs": series_slugs}, if_none_match=if_none_match)
         return result
@@ -6291,7 +6317,7 @@ class ResponseOperationsMixin:
 
         Query parameters:
             date: A product day (America/New_York) in YYYY-MM-DD format, on or before today. Omit it, or send today, for the current read. A past day with no published pick ...
-            view: full (default) is the whole recorded set: every pick with its thesis, and its holders, lead backer, sports context and entry_authorization when recorded, and ...
+            view: full (default) is the whole recorded set: every pick with its thesis, and its holders, lead backer, sports context, backing_status and entry_authorization when ...
             pick_id: One entitled published pick, by its stable decimal-string pick_id. Without date it reads the pick on its own product day, whatever day published it, under the ...
         """
         result: ApiResponse[GetPickOfTheDayResponse] | ApiResponse[NotModifiedResponse] = self._call("getPickOfTheDay", path_params={}, query={"date": date, "view": view, "pick_id": pick_id}, if_none_match=if_none_match)
@@ -6305,9 +6331,11 @@ class ResponseOperationsMixin:
         limit: int | None = None,
         cursor: str | None = None,
         outcome: Literal["win", "loss", "void", "pending"] | None = None,
+        rarity: Literal["sharp", "epic", "legendary", "mythic"] | None = None,
         category: str | None = None,
         from_: str | None = None,
         to: str | None = None,
+        season: str | None = None,
         if_none_match: None = None,
     ) -> ApiResponse[GetPickOfTheDayArchiveResponse]: ...
 
@@ -6319,9 +6347,11 @@ class ResponseOperationsMixin:
         limit: int | None = None,
         cursor: str | None = None,
         outcome: Literal["win", "loss", "void", "pending"] | None = None,
+        rarity: Literal["sharp", "epic", "legendary", "mythic"] | None = None,
         category: str | None = None,
         from_: str | None = None,
         to: str | None = None,
+        season: str | None = None,
         if_none_match: str | None,
     ) -> ApiResponse[GetPickOfTheDayArchiveResponse] | ApiResponse[NotModifiedResponse]: ...
 
@@ -6332,9 +6362,11 @@ class ResponseOperationsMixin:
         limit: int | None = None,
         cursor: str | None = None,
         outcome: Literal["win", "loss", "void", "pending"] | None = None,
+        rarity: Literal["sharp", "epic", "legendary", "mythic"] | None = None,
         category: str | None = None,
         from_: str | None = None,
         to: str | None = None,
+        season: str | None = None,
         if_none_match: str | None = None,
     ) -> ApiResponse[GetPickOfTheDayArchiveResponse] | ApiResponse[NotModifiedResponse]:
         """Get the Pick of the Day track record.
@@ -6354,11 +6386,13 @@ class ResponseOperationsMixin:
             limit: Rows per page of picks, 1 to 200, default 50. An integer outside that range is clamped into it, like every list limit, and X-Effective-Query reports the limit ...
             cursor: The page.next_cursor of the previous page: the rows after it, newest first. A cursor is a position in the record, pick_date.pick_rank (YYYY-MM-DD.N), so a pick ...
             outcome: Filter picks by settlement status (case-insensitive): win, loss, void, or pending. Filters picks before pagination, while days and hit_rate still describe the ...
+            rarity: Filter picks by card tier (case-insensitive): sharp, epic, legendary, or mythic. Filters picks before pagination, while days, hit_rate, and drop_rates still ...
             category: Case-insensitive sport or league filter matched against each visible row's category (for example Basketball or Soccer) or display_category (for example NBA, ...
             from_: Inclusive start product day (America/New_York) in YYYY-MM-DD form, filtering picks where pick_date >= from. Malformed dates or from > to return 400 bad_request ...
             to: Inclusive end product day (America/New_York) in YYYY-MM-DD form, filtering picks where pick_date <= to. Malformed dates return 400 bad_request with ...
+            season: Season scope: all (default, all seasons combined), current (active product-day season), or a positive season number (1 for Season I, 2 for Season II). Scopes ...
         """
-        result: ApiResponse[GetPickOfTheDayArchiveResponse] | ApiResponse[NotModifiedResponse] = self._call("getPickOfTheDayArchive", path_params={}, query={"view": view, "limit": limit, "cursor": cursor, "outcome": outcome, "category": category, "from": from_, "to": to}, if_none_match=if_none_match)
+        result: ApiResponse[GetPickOfTheDayArchiveResponse] | ApiResponse[NotModifiedResponse] = self._call("getPickOfTheDayArchive", path_params={}, query={"view": view, "limit": limit, "cursor": cursor, "outcome": outcome, "rarity": rarity, "category": category, "from": from_, "to": to, "season": season}, if_none_match=if_none_match)
         return result
 
     @overload
@@ -6366,7 +6400,8 @@ class ResponseOperationsMixin:
         self,
         *,
         view: Literal["full", "summary"] | None = None,
-        sections: list[Literal["hit_rate", "series", "market_expectations", "outcome_stats", "ask_comparison", "days", "categories", "sports", "tiers", "months", "price_bands", "market_types", "total_sides", "streaks", "records", "voids"]] | None = None,
+        sections: list[Literal["hit_rate", "series", "market_expectations", "outcome_stats", "ask_comparison", "days", "categories", "sports", "tiers", "rarities", "months", "price_bands", "market_types", "total_sides", "streaks", "records", "voids", "seasons", "drop_rates"]] | None = None,
+        season: str | None = None,
         if_none_match: None = None,
     ) -> ApiResponse[GetPickOfTheDayStatsResponse]: ...
 
@@ -6375,7 +6410,8 @@ class ResponseOperationsMixin:
         self,
         *,
         view: Literal["full", "summary"] | None = None,
-        sections: list[Literal["hit_rate", "series", "market_expectations", "outcome_stats", "ask_comparison", "days", "categories", "sports", "tiers", "months", "price_bands", "market_types", "total_sides", "streaks", "records", "voids"]] | None = None,
+        sections: list[Literal["hit_rate", "series", "market_expectations", "outcome_stats", "ask_comparison", "days", "categories", "sports", "tiers", "rarities", "months", "price_bands", "market_types", "total_sides", "streaks", "records", "voids", "seasons", "drop_rates"]] | None = None,
+        season: str | None = None,
         if_none_match: str | None,
     ) -> ApiResponse[GetPickOfTheDayStatsResponse] | ApiResponse[NotModifiedResponse]: ...
 
@@ -6383,7 +6419,8 @@ class ResponseOperationsMixin:
         self,
         *,
         view: Literal["full", "summary"] | None = None,
-        sections: list[Literal["hit_rate", "series", "market_expectations", "outcome_stats", "ask_comparison", "days", "categories", "sports", "tiers", "months", "price_bands", "market_types", "total_sides", "streaks", "records", "voids"]] | None = None,
+        sections: list[Literal["hit_rate", "series", "market_expectations", "outcome_stats", "ask_comparison", "days", "categories", "sports", "tiers", "rarities", "months", "price_bands", "market_types", "total_sides", "streaks", "records", "voids", "seasons", "drop_rates"]] | None = None,
+        season: str | None = None,
         if_none_match: str | None = None,
     ) -> ApiResponse[GetPickOfTheDayStatsResponse] | ApiResponse[NotModifiedResponse]:
         """Get the Pick of the Day track-record breakdown.
@@ -6391,9 +6428,9 @@ class ResponseOperationsMixin:
         ``GET /api/v1/pick-of-the-day/stats`` (operationId ``getPickOfTheDayStats``).
 
         The figures behind the stats page, computed from the same rows the archive publishes:
-        the hit rate, the win rate the market expected at publication, flat-stake outcome stats
-        (drawdown, rolling form, profit factor, concentration), and buckets by day, sport,
-        category, access group, month, entry-price ...
+        the hit rate, the win rate the market expected at publication, tier-weighted outcome
+        stats (drawdown, rolling form, profit factor, concentration at each pick's stake_units *
+        $1,000 stake), and buckets by day, ...
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
@@ -6401,14 +6438,17 @@ class ResponseOperationsMixin:
         Query parameters:
             view: full (default) is every section. summary returns view, sections and every section except the five that grow with the record: series, days, categories, months ...
             sections: Exactly the sections to return, in the body's order whatever the request order. Repeatable and comma-separated: hit_rate, series, market_expectations, ...
+            season: Season scope: all (default, all seasons combined), current (active product-day season), or a positive season number (1 for Season I, 2 for Season II). Scopes ...
         """
-        result: ApiResponse[GetPickOfTheDayStatsResponse] | ApiResponse[NotModifiedResponse] = self._call("getPickOfTheDayStats", path_params={}, query={"view": view, "sections": sections}, if_none_match=if_none_match)
+        result: ApiResponse[GetPickOfTheDayStatsResponse] | ApiResponse[NotModifiedResponse] = self._call("getPickOfTheDayStats", path_params={}, query={"view": view, "sections": sections, "season": season}, if_none_match=if_none_match)
         return result
 
     @overload
     def get_pick_of_the_day_ledger(
         self,
         *,
+        season: str | None = None,
+        rarity: Literal["sharp", "epic", "legendary", "mythic"] | None = None,
         if_none_match: None = None,
     ) -> ApiResponse[GetPickOfTheDayLedgerResponse]: ...
 
@@ -6416,12 +6456,16 @@ class ResponseOperationsMixin:
     def get_pick_of_the_day_ledger(
         self,
         *,
+        season: str | None = None,
+        rarity: Literal["sharp", "epic", "legendary", "mythic"] | None = None,
         if_none_match: str | None,
     ) -> ApiResponse[GetPickOfTheDayLedgerResponse] | ApiResponse[NotModifiedResponse]: ...
 
     def get_pick_of_the_day_ledger(
         self,
         *,
+        season: str | None = None,
+        rarity: Literal["sharp", "epic", "legendary", "mythic"] | None = None,
         if_none_match: str | None = None,
     ) -> ApiResponse[GetPickOfTheDayLedgerResponse] | ApiResponse[NotModifiedResponse]:
         """Get the Pick of the Day commitment ledger.
@@ -6435,8 +6479,12 @@ class ResponseOperationsMixin:
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
+
+        Query parameters:
+            season: Season scope: all (default, every published pick across all seasons), current (active product-day season), or a positive season number (1 for Season I, 2 for ...
+            rarity: Card-tier filter (case-insensitive): sharp, epic, legendary, or mythic. Filters entries[] and recomputes entry_count, sealed_count, opened_count, and ...
         """
-        result: ApiResponse[GetPickOfTheDayLedgerResponse] | ApiResponse[NotModifiedResponse] = self._call("getPickOfTheDayLedger", path_params={}, query={}, if_none_match=if_none_match)
+        result: ApiResponse[GetPickOfTheDayLedgerResponse] | ApiResponse[NotModifiedResponse] = self._call("getPickOfTheDayLedger", path_params={}, query={"season": season, "rarity": rarity}, if_none_match=if_none_match)
         return result
 
     def list_trending_wallets(
@@ -6547,7 +6595,7 @@ class ResponseOperationsMixin:
             league: A league slug of the sport, for example premier-league or cs2, from GET /api/v1/leaderboard/leagues. Omit it for the sport board.
             sort: Ranking axis. Any other value returns 400 bad_request with error.param=sort.
             limit: Rows to return from the top of the board. Out-of-range values are clamped to 1..100.
-            execution_mode: Filter rows by deterministic execution-mode classification over settled sports and esports $20+ sample markets (since 2026-12-01, #37269). Repeatable and ...
+            execution_mode: Filter rows by deterministic per-sport (or per-league when league is set) execution-mode classification over settled $20+ sample markets in that sport or ...
         """
         result: ApiResponse[GetSportLeaderboardResponse] | ApiResponse[NotModifiedResponse] = self._call("getSportLeaderboard", path_params={"sport": sport}, query={"league": league, "sort": sort, "limit": limit, "execution_mode": execution_mode}, if_none_match=if_none_match)
         return result
@@ -7307,9 +7355,9 @@ class ResponseOperationsMixin:
         ``GET /api/v1/market/{condition_id}/candles`` (operationId ``getMarketCandles``).
 
         Provider-first bucketed OHLC price candles for a market's outcome tokens, open or
-        resolved. resolution=5m and 1h backfill historical buckets in a single Polymarket CLOB
-        POST /batch-prices-history call (basis provider_bucket) and splice sub-second rolling
-        OHLC bars aggregated from live CLOB quotes ...
+        resolved. resolution=5m and 1h backfill historical buckets from Polymarket Data API GET
+        /v2/prices-history (basis provider_bucket) and splice sub-second rolling OHLC bars
+        aggregated from live CLOB quotes and trades ...
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
@@ -7789,6 +7837,7 @@ class ResponseOperationsMixin:
         self,
         *,
         sport: str | None = None,
+        category: str | None = None,
         league: str | None = None,
         status: Literal["scheduled", "live", "paused", "ended", "postponed", "cancelled", "suspended", "delayed", "unknown"] | None = None,
         starts_after: str | None = None,
@@ -7806,6 +7855,7 @@ class ResponseOperationsMixin:
         self,
         *,
         sport: str | None = None,
+        category: str | None = None,
         league: str | None = None,
         status: Literal["scheduled", "live", "paused", "ended", "postponed", "cancelled", "suspended", "delayed", "unknown"] | None = None,
         starts_after: str | None = None,
@@ -7822,6 +7872,7 @@ class ResponseOperationsMixin:
         self,
         *,
         sport: str | None = None,
+        category: str | None = None,
         league: str | None = None,
         status: Literal["scheduled", "live", "paused", "ended", "postponed", "cancelled", "suspended", "delayed", "unknown"] | None = None,
         starts_after: str | None = None,
@@ -7846,18 +7897,19 @@ class ResponseOperationsMixin:
         then returns ``NotModifiedResponse`` and your cached body is still current.
 
         Query parameters:
-            sport: Canonical sport bucket, case-insensitive, with - and _ read as a space: table-tennis and Table Tennis are the same bucket. Omit for every covered sport. A ...
+            sport: Canonical sport bucket (or known league code such as nba, nfl, ucl, nhl or mlb when league is omitted, plus american-football and gridiron aliases for ...
+            category: Alias for sport, matching sibling /api/v1 category filters: accepts canonical sport buckets, american-football / gridiron aliases for Football, and known ...
             league: League tag, case-insensitive, as this list's coverage.leagues spells it (GET /api/v1/coverage lists no leagues): nfl, epl, cs2, euroleague, cbb, cwbb, bkbsl. ...
             status: Keep only games in this state. ended, cancelled and postponed also list finished games that have left the live board, read from their stored records, for ...
             starts_after: RFC 3339 instant. Keep only games whose kickoff is at or after it. Games with no published kickoff are excluded whenever either bound is set. With a finished ...
             starts_before: RFC 3339 instant. Keep only games whose kickoff is at or before it. Must be at or after starts_after.
             window: Which games to read. all, the default, lists the whole covered catalog, which can start with games the provider still holds open weeks after kickoff. now lists ...
-            protocol_version: v1 lists the games with a market on Polymarket's CTF exchanges, v2 the ones with a market on Protocol V2 (ExchangeV3), and each listed game's markets[] keeps ...
+            protocol_version: v1 lists the games with a winner market on Polymarket's CTF exchanges, v2 the ones with a winner market on Protocol V2 (ExchangeV3), and each listed game's ...
             limit: Page size. Out-of-range values are clamped to 1..100.
-            cursor: Opaque gms_v1_ cursor from next_cursor. It pins the page position (kickoff and event_slug), not a snapshot: the catalog is live, so a game added or removed ...
+            cursor: Opaque gms_v2_ cursor from next_cursor. It pins the page position (kickoff and event_slug), not a snapshot: the catalog is live, so a game added or removed ...
             expand: sharp_money adds each game's sharp_money, the GameSharpMoney object GET /api/v1/games/{event_slug}/sharp-money returns, read from the sport board's cached ...
         """
-        result: ApiResponse[ListGamesResponse] | ApiResponse[NotModifiedResponse] = self._call("listGames", path_params={}, query={"sport": sport, "league": league, "status": status, "starts_after": starts_after, "starts_before": starts_before, "window": window, "protocol_version": protocol_version, "limit": limit, "cursor": cursor, "expand": expand}, if_none_match=if_none_match)
+        result: ApiResponse[ListGamesResponse] | ApiResponse[NotModifiedResponse] = self._call("listGames", path_params={}, query={"sport": sport, "category": category, "league": league, "status": status, "starts_after": starts_after, "starts_before": starts_before, "window": window, "protocol_version": protocol_version, "limit": limit, "cursor": cursor, "expand": expand}, if_none_match=if_none_match)
         return result
 
     @overload
@@ -8028,8 +8080,8 @@ class ResponseOperationsMixin:
 
         A game's newest fills across every market in it, newest first and live: the moneyline,
         spreads, totals and every prop, player props included. The same rows the 0xinsider game
-        page's activity list shows a Pro viewer, read from the same live stream. Every fill, not
-        only large ones: GET ...
+        page's activity list shows a Pro viewer. Every fill, not only large ones: GET
+        /api/v1/large-trades?event_slug= lists the ...
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
@@ -9203,10 +9255,10 @@ class ResponseOperationsMixin:
             kind: All views: sports excludes the Esports bucket; esports selects only Esports. Omit for both. Combines with other selections using AND. Selected reads echo ...
             sports: Canonical sport buckets, including Esports and Table Tennis, matched case-insensitively. Unknown names and league aliases such as NFL are rejected in sports; ...
             leagues: Normalized machine/provider league identities, such as nfl, cfb, nba, epl, cs2, lol, dota2 or valorant. Known wire/tag aliases normalize; other provider keys ...
-            market_types: Exact provider sports_market_type values. This is an open provider taxonomy, distinct from exact market IDs. Read market_context.market_type; missing selected ...
+            market_types: Provider sports_market_type values, normalized to trimmed lowercase and matched case-insensitively. This is an open provider taxonomy, distinct from exact ...
             condition_ids: Exact market selections. Raw provider condition IDs and the existing mkt_-prefixed aliases normalize to raw IDs. Unknown well-formed IDs return an empty ...
-            event_slugs: Exact provider event slugs. Use event_slug returned on the row; no title or slug-prefix guessing. All views. Repeat this query key or put comma-separated ...
-            series_slugs: Exact provider series slugs. Read market_context.series_slug; a missing selected series excludes the row. All views. Repeat this query key or put ...
+            event_slugs: Provider event slugs, normalized to trimmed lowercase and matched case-insensitively against either the row's exact event_slug or its canonical match stem (up ...
+            series_slugs: Provider series slugs, normalized to trimmed lowercase and matched case-insensitively. Read market_context.series_slug; a missing selected series excludes the ...
         """
         result: ApiResponse[EdgeHunterBoardResponse | EdgeHunterSignalsResponse | EdgeHunterObservationsResponse] | ApiResponse[NotModifiedResponse] = self._call("getEdgeHunter", path_params={}, query={"view": view, "category": category, "cohort": cohort, "admission": admission, "place_exits_since": place_exits_since, "min_grade": min_grade, "limit": limit, "cursor": cursor, "horizon_hours": horizon_hours, "kind": kind, "sports": sports, "leagues": leagues, "market_types": market_types, "condition_ids": condition_ids, "event_slugs": event_slugs, "series_slugs": series_slugs}, if_none_match=if_none_match)
         return result
@@ -10773,7 +10825,7 @@ class AsyncOperationsMixin:
 
         Query parameters:
             date: A product day (America/New_York) in YYYY-MM-DD format, on or before today. Omit it, or send today, for the current read. A past day with no published pick ...
-            view: full (default) is the whole recorded set: every pick with its thesis, and its holders, lead backer, sports context and entry_authorization when recorded, and ...
+            view: full (default) is the whole recorded set: every pick with its thesis, and its holders, lead backer, sports context, backing_status and entry_authorization when ...
             pick_id: One entitled published pick, by its stable decimal-string pick_id. Without date it reads the pick on its own product day, whatever day published it, under the ...
         """
         result: GetPickOfTheDayResponse | NotModifiedResponse = await self._call("getPickOfTheDay", path_params={}, query={"date": date, "view": view, "pick_id": pick_id}, if_none_match=if_none_match)
@@ -10787,9 +10839,11 @@ class AsyncOperationsMixin:
         limit: int | None = None,
         cursor: str | None = None,
         outcome: Literal["win", "loss", "void", "pending"] | None = None,
+        rarity: Literal["sharp", "epic", "legendary", "mythic"] | None = None,
         category: str | None = None,
         from_: str | None = None,
         to: str | None = None,
+        season: str | None = None,
         if_none_match: None = None,
     ) -> GetPickOfTheDayArchiveResponse: ...
 
@@ -10801,9 +10855,11 @@ class AsyncOperationsMixin:
         limit: int | None = None,
         cursor: str | None = None,
         outcome: Literal["win", "loss", "void", "pending"] | None = None,
+        rarity: Literal["sharp", "epic", "legendary", "mythic"] | None = None,
         category: str | None = None,
         from_: str | None = None,
         to: str | None = None,
+        season: str | None = None,
         if_none_match: str | None,
     ) -> GetPickOfTheDayArchiveResponse | NotModifiedResponse: ...
 
@@ -10814,9 +10870,11 @@ class AsyncOperationsMixin:
         limit: int | None = None,
         cursor: str | None = None,
         outcome: Literal["win", "loss", "void", "pending"] | None = None,
+        rarity: Literal["sharp", "epic", "legendary", "mythic"] | None = None,
         category: str | None = None,
         from_: str | None = None,
         to: str | None = None,
+        season: str | None = None,
         if_none_match: str | None = None,
     ) -> GetPickOfTheDayArchiveResponse | NotModifiedResponse:
         """Get the Pick of the Day track record.
@@ -10836,11 +10894,13 @@ class AsyncOperationsMixin:
             limit: Rows per page of picks, 1 to 200, default 50. An integer outside that range is clamped into it, like every list limit, and X-Effective-Query reports the limit ...
             cursor: The page.next_cursor of the previous page: the rows after it, newest first. A cursor is a position in the record, pick_date.pick_rank (YYYY-MM-DD.N), so a pick ...
             outcome: Filter picks by settlement status (case-insensitive): win, loss, void, or pending. Filters picks before pagination, while days and hit_rate still describe the ...
+            rarity: Filter picks by card tier (case-insensitive): sharp, epic, legendary, or mythic. Filters picks before pagination, while days, hit_rate, and drop_rates still ...
             category: Case-insensitive sport or league filter matched against each visible row's category (for example Basketball or Soccer) or display_category (for example NBA, ...
             from_: Inclusive start product day (America/New_York) in YYYY-MM-DD form, filtering picks where pick_date >= from. Malformed dates or from > to return 400 bad_request ...
             to: Inclusive end product day (America/New_York) in YYYY-MM-DD form, filtering picks where pick_date <= to. Malformed dates return 400 bad_request with ...
+            season: Season scope: all (default, all seasons combined), current (active product-day season), or a positive season number (1 for Season I, 2 for Season II). Scopes ...
         """
-        result: GetPickOfTheDayArchiveResponse | NotModifiedResponse = await self._call("getPickOfTheDayArchive", path_params={}, query={"view": view, "limit": limit, "cursor": cursor, "outcome": outcome, "category": category, "from": from_, "to": to}, if_none_match=if_none_match)
+        result: GetPickOfTheDayArchiveResponse | NotModifiedResponse = await self._call("getPickOfTheDayArchive", path_params={}, query={"view": view, "limit": limit, "cursor": cursor, "outcome": outcome, "rarity": rarity, "category": category, "from": from_, "to": to, "season": season}, if_none_match=if_none_match)
         return result
 
     @overload
@@ -10848,7 +10908,8 @@ class AsyncOperationsMixin:
         self,
         *,
         view: Literal["full", "summary"] | None = None,
-        sections: list[Literal["hit_rate", "series", "market_expectations", "outcome_stats", "ask_comparison", "days", "categories", "sports", "tiers", "months", "price_bands", "market_types", "total_sides", "streaks", "records", "voids"]] | None = None,
+        sections: list[Literal["hit_rate", "series", "market_expectations", "outcome_stats", "ask_comparison", "days", "categories", "sports", "tiers", "rarities", "months", "price_bands", "market_types", "total_sides", "streaks", "records", "voids", "seasons", "drop_rates"]] | None = None,
+        season: str | None = None,
         if_none_match: None = None,
     ) -> GetPickOfTheDayStatsResponse: ...
 
@@ -10857,7 +10918,8 @@ class AsyncOperationsMixin:
         self,
         *,
         view: Literal["full", "summary"] | None = None,
-        sections: list[Literal["hit_rate", "series", "market_expectations", "outcome_stats", "ask_comparison", "days", "categories", "sports", "tiers", "months", "price_bands", "market_types", "total_sides", "streaks", "records", "voids"]] | None = None,
+        sections: list[Literal["hit_rate", "series", "market_expectations", "outcome_stats", "ask_comparison", "days", "categories", "sports", "tiers", "rarities", "months", "price_bands", "market_types", "total_sides", "streaks", "records", "voids", "seasons", "drop_rates"]] | None = None,
+        season: str | None = None,
         if_none_match: str | None,
     ) -> GetPickOfTheDayStatsResponse | NotModifiedResponse: ...
 
@@ -10865,7 +10927,8 @@ class AsyncOperationsMixin:
         self,
         *,
         view: Literal["full", "summary"] | None = None,
-        sections: list[Literal["hit_rate", "series", "market_expectations", "outcome_stats", "ask_comparison", "days", "categories", "sports", "tiers", "months", "price_bands", "market_types", "total_sides", "streaks", "records", "voids"]] | None = None,
+        sections: list[Literal["hit_rate", "series", "market_expectations", "outcome_stats", "ask_comparison", "days", "categories", "sports", "tiers", "rarities", "months", "price_bands", "market_types", "total_sides", "streaks", "records", "voids", "seasons", "drop_rates"]] | None = None,
+        season: str | None = None,
         if_none_match: str | None = None,
     ) -> GetPickOfTheDayStatsResponse | NotModifiedResponse:
         """Get the Pick of the Day track-record breakdown.
@@ -10873,9 +10936,9 @@ class AsyncOperationsMixin:
         ``GET /api/v1/pick-of-the-day/stats`` (operationId ``getPickOfTheDayStats``).
 
         The figures behind the stats page, computed from the same rows the archive publishes:
-        the hit rate, the win rate the market expected at publication, flat-stake outcome stats
-        (drawdown, rolling form, profit factor, concentration), and buckets by day, sport,
-        category, access group, month, entry-price ...
+        the hit rate, the win rate the market expected at publication, tier-weighted outcome
+        stats (drawdown, rolling form, profit factor, concentration at each pick's stake_units *
+        $1,000 stake), and buckets by day, ...
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
@@ -10883,14 +10946,17 @@ class AsyncOperationsMixin:
         Query parameters:
             view: full (default) is every section. summary returns view, sections and every section except the five that grow with the record: series, days, categories, months ...
             sections: Exactly the sections to return, in the body's order whatever the request order. Repeatable and comma-separated: hit_rate, series, market_expectations, ...
+            season: Season scope: all (default, all seasons combined), current (active product-day season), or a positive season number (1 for Season I, 2 for Season II). Scopes ...
         """
-        result: GetPickOfTheDayStatsResponse | NotModifiedResponse = await self._call("getPickOfTheDayStats", path_params={}, query={"view": view, "sections": sections}, if_none_match=if_none_match)
+        result: GetPickOfTheDayStatsResponse | NotModifiedResponse = await self._call("getPickOfTheDayStats", path_params={}, query={"view": view, "sections": sections, "season": season}, if_none_match=if_none_match)
         return result
 
     @overload
     async def get_pick_of_the_day_ledger(
         self,
         *,
+        season: str | None = None,
+        rarity: Literal["sharp", "epic", "legendary", "mythic"] | None = None,
         if_none_match: None = None,
     ) -> GetPickOfTheDayLedgerResponse: ...
 
@@ -10898,12 +10964,16 @@ class AsyncOperationsMixin:
     async def get_pick_of_the_day_ledger(
         self,
         *,
+        season: str | None = None,
+        rarity: Literal["sharp", "epic", "legendary", "mythic"] | None = None,
         if_none_match: str | None,
     ) -> GetPickOfTheDayLedgerResponse | NotModifiedResponse: ...
 
     async def get_pick_of_the_day_ledger(
         self,
         *,
+        season: str | None = None,
+        rarity: Literal["sharp", "epic", "legendary", "mythic"] | None = None,
         if_none_match: str | None = None,
     ) -> GetPickOfTheDayLedgerResponse | NotModifiedResponse:
         """Get the Pick of the Day commitment ledger.
@@ -10917,8 +10987,12 @@ class AsyncOperationsMixin:
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
+
+        Query parameters:
+            season: Season scope: all (default, every published pick across all seasons), current (active product-day season), or a positive season number (1 for Season I, 2 for ...
+            rarity: Card-tier filter (case-insensitive): sharp, epic, legendary, or mythic. Filters entries[] and recomputes entry_count, sealed_count, opened_count, and ...
         """
-        result: GetPickOfTheDayLedgerResponse | NotModifiedResponse = await self._call("getPickOfTheDayLedger", path_params={}, query={}, if_none_match=if_none_match)
+        result: GetPickOfTheDayLedgerResponse | NotModifiedResponse = await self._call("getPickOfTheDayLedger", path_params={}, query={"season": season, "rarity": rarity}, if_none_match=if_none_match)
         return result
 
     async def list_trending_wallets(
@@ -11029,7 +11103,7 @@ class AsyncOperationsMixin:
             league: A league slug of the sport, for example premier-league or cs2, from GET /api/v1/leaderboard/leagues. Omit it for the sport board.
             sort: Ranking axis. Any other value returns 400 bad_request with error.param=sort.
             limit: Rows to return from the top of the board. Out-of-range values are clamped to 1..100.
-            execution_mode: Filter rows by deterministic execution-mode classification over settled sports and esports $20+ sample markets (since 2026-12-01, #37269). Repeatable and ...
+            execution_mode: Filter rows by deterministic per-sport (or per-league when league is set) execution-mode classification over settled $20+ sample markets in that sport or ...
         """
         result: GetSportLeaderboardResponse | NotModifiedResponse = await self._call("getSportLeaderboard", path_params={"sport": sport}, query={"league": league, "sort": sort, "limit": limit, "execution_mode": execution_mode}, if_none_match=if_none_match)
         return result
@@ -11789,9 +11863,9 @@ class AsyncOperationsMixin:
         ``GET /api/v1/market/{condition_id}/candles`` (operationId ``getMarketCandles``).
 
         Provider-first bucketed OHLC price candles for a market's outcome tokens, open or
-        resolved. resolution=5m and 1h backfill historical buckets in a single Polymarket CLOB
-        POST /batch-prices-history call (basis provider_bucket) and splice sub-second rolling
-        OHLC bars aggregated from live CLOB quotes ...
+        resolved. resolution=5m and 1h backfill historical buckets from Polymarket Data API GET
+        /v2/prices-history (basis provider_bucket) and splice sub-second rolling OHLC bars
+        aggregated from live CLOB quotes and trades ...
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
@@ -12271,6 +12345,7 @@ class AsyncOperationsMixin:
         self,
         *,
         sport: str | None = None,
+        category: str | None = None,
         league: str | None = None,
         status: Literal["scheduled", "live", "paused", "ended", "postponed", "cancelled", "suspended", "delayed", "unknown"] | None = None,
         starts_after: str | None = None,
@@ -12288,6 +12363,7 @@ class AsyncOperationsMixin:
         self,
         *,
         sport: str | None = None,
+        category: str | None = None,
         league: str | None = None,
         status: Literal["scheduled", "live", "paused", "ended", "postponed", "cancelled", "suspended", "delayed", "unknown"] | None = None,
         starts_after: str | None = None,
@@ -12304,6 +12380,7 @@ class AsyncOperationsMixin:
         self,
         *,
         sport: str | None = None,
+        category: str | None = None,
         league: str | None = None,
         status: Literal["scheduled", "live", "paused", "ended", "postponed", "cancelled", "suspended", "delayed", "unknown"] | None = None,
         starts_after: str | None = None,
@@ -12328,18 +12405,19 @@ class AsyncOperationsMixin:
         then returns ``NotModifiedResponse`` and your cached body is still current.
 
         Query parameters:
-            sport: Canonical sport bucket, case-insensitive, with - and _ read as a space: table-tennis and Table Tennis are the same bucket. Omit for every covered sport. A ...
+            sport: Canonical sport bucket (or known league code such as nba, nfl, ucl, nhl or mlb when league is omitted, plus american-football and gridiron aliases for ...
+            category: Alias for sport, matching sibling /api/v1 category filters: accepts canonical sport buckets, american-football / gridiron aliases for Football, and known ...
             league: League tag, case-insensitive, as this list's coverage.leagues spells it (GET /api/v1/coverage lists no leagues): nfl, epl, cs2, euroleague, cbb, cwbb, bkbsl. ...
             status: Keep only games in this state. ended, cancelled and postponed also list finished games that have left the live board, read from their stored records, for ...
             starts_after: RFC 3339 instant. Keep only games whose kickoff is at or after it. Games with no published kickoff are excluded whenever either bound is set. With a finished ...
             starts_before: RFC 3339 instant. Keep only games whose kickoff is at or before it. Must be at or after starts_after.
             window: Which games to read. all, the default, lists the whole covered catalog, which can start with games the provider still holds open weeks after kickoff. now lists ...
-            protocol_version: v1 lists the games with a market on Polymarket's CTF exchanges, v2 the ones with a market on Protocol V2 (ExchangeV3), and each listed game's markets[] keeps ...
+            protocol_version: v1 lists the games with a winner market on Polymarket's CTF exchanges, v2 the ones with a winner market on Protocol V2 (ExchangeV3), and each listed game's ...
             limit: Page size. Out-of-range values are clamped to 1..100.
-            cursor: Opaque gms_v1_ cursor from next_cursor. It pins the page position (kickoff and event_slug), not a snapshot: the catalog is live, so a game added or removed ...
+            cursor: Opaque gms_v2_ cursor from next_cursor. It pins the page position (kickoff and event_slug), not a snapshot: the catalog is live, so a game added or removed ...
             expand: sharp_money adds each game's sharp_money, the GameSharpMoney object GET /api/v1/games/{event_slug}/sharp-money returns, read from the sport board's cached ...
         """
-        result: ListGamesResponse | NotModifiedResponse = await self._call("listGames", path_params={}, query={"sport": sport, "league": league, "status": status, "starts_after": starts_after, "starts_before": starts_before, "window": window, "protocol_version": protocol_version, "limit": limit, "cursor": cursor, "expand": expand}, if_none_match=if_none_match)
+        result: ListGamesResponse | NotModifiedResponse = await self._call("listGames", path_params={}, query={"sport": sport, "category": category, "league": league, "status": status, "starts_after": starts_after, "starts_before": starts_before, "window": window, "protocol_version": protocol_version, "limit": limit, "cursor": cursor, "expand": expand}, if_none_match=if_none_match)
         return result
 
     @overload
@@ -12510,8 +12588,8 @@ class AsyncOperationsMixin:
 
         A game's newest fills across every market in it, newest first and live: the moneyline,
         spreads, totals and every prop, player props included. The same rows the 0xinsider game
-        page's activity list shows a Pro viewer, read from the same live stream. Every fill, not
-        only large ones: GET ...
+        page's activity list shows a Pro viewer. Every fill, not only large ones: GET
+        /api/v1/large-trades?event_slug= lists the ...
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
@@ -13685,10 +13763,10 @@ class AsyncOperationsMixin:
             kind: All views: sports excludes the Esports bucket; esports selects only Esports. Omit for both. Combines with other selections using AND. Selected reads echo ...
             sports: Canonical sport buckets, including Esports and Table Tennis, matched case-insensitively. Unknown names and league aliases such as NFL are rejected in sports; ...
             leagues: Normalized machine/provider league identities, such as nfl, cfb, nba, epl, cs2, lol, dota2 or valorant. Known wire/tag aliases normalize; other provider keys ...
-            market_types: Exact provider sports_market_type values. This is an open provider taxonomy, distinct from exact market IDs. Read market_context.market_type; missing selected ...
+            market_types: Provider sports_market_type values, normalized to trimmed lowercase and matched case-insensitively. This is an open provider taxonomy, distinct from exact ...
             condition_ids: Exact market selections. Raw provider condition IDs and the existing mkt_-prefixed aliases normalize to raw IDs. Unknown well-formed IDs return an empty ...
-            event_slugs: Exact provider event slugs. Use event_slug returned on the row; no title or slug-prefix guessing. All views. Repeat this query key or put comma-separated ...
-            series_slugs: Exact provider series slugs. Read market_context.series_slug; a missing selected series excludes the row. All views. Repeat this query key or put ...
+            event_slugs: Provider event slugs, normalized to trimmed lowercase and matched case-insensitively against either the row's exact event_slug or its canonical match stem (up ...
+            series_slugs: Provider series slugs, normalized to trimmed lowercase and matched case-insensitively. Read market_context.series_slug; a missing selected series excludes the ...
         """
         result: EdgeHunterBoardResponse | EdgeHunterSignalsResponse | EdgeHunterObservationsResponse | NotModifiedResponse = await self._call("getEdgeHunter", path_params={}, query={"view": view, "category": category, "cohort": cohort, "admission": admission, "place_exits_since": place_exits_since, "min_grade": min_grade, "limit": limit, "cursor": cursor, "horizon_hours": horizon_hours, "kind": kind, "sports": sports, "leagues": leagues, "market_types": market_types, "condition_ids": condition_ids, "event_slugs": event_slugs, "series_slugs": series_slugs}, if_none_match=if_none_match)
         return result
@@ -15254,7 +15332,7 @@ class AsyncResponseOperationsMixin:
 
         Query parameters:
             date: A product day (America/New_York) in YYYY-MM-DD format, on or before today. Omit it, or send today, for the current read. A past day with no published pick ...
-            view: full (default) is the whole recorded set: every pick with its thesis, and its holders, lead backer, sports context and entry_authorization when recorded, and ...
+            view: full (default) is the whole recorded set: every pick with its thesis, and its holders, lead backer, sports context, backing_status and entry_authorization when ...
             pick_id: One entitled published pick, by its stable decimal-string pick_id. Without date it reads the pick on its own product day, whatever day published it, under the ...
         """
         result: ApiResponse[GetPickOfTheDayResponse] | ApiResponse[NotModifiedResponse] = await self._call("getPickOfTheDay", path_params={}, query={"date": date, "view": view, "pick_id": pick_id}, if_none_match=if_none_match)
@@ -15268,9 +15346,11 @@ class AsyncResponseOperationsMixin:
         limit: int | None = None,
         cursor: str | None = None,
         outcome: Literal["win", "loss", "void", "pending"] | None = None,
+        rarity: Literal["sharp", "epic", "legendary", "mythic"] | None = None,
         category: str | None = None,
         from_: str | None = None,
         to: str | None = None,
+        season: str | None = None,
         if_none_match: None = None,
     ) -> ApiResponse[GetPickOfTheDayArchiveResponse]: ...
 
@@ -15282,9 +15362,11 @@ class AsyncResponseOperationsMixin:
         limit: int | None = None,
         cursor: str | None = None,
         outcome: Literal["win", "loss", "void", "pending"] | None = None,
+        rarity: Literal["sharp", "epic", "legendary", "mythic"] | None = None,
         category: str | None = None,
         from_: str | None = None,
         to: str | None = None,
+        season: str | None = None,
         if_none_match: str | None,
     ) -> ApiResponse[GetPickOfTheDayArchiveResponse] | ApiResponse[NotModifiedResponse]: ...
 
@@ -15295,9 +15377,11 @@ class AsyncResponseOperationsMixin:
         limit: int | None = None,
         cursor: str | None = None,
         outcome: Literal["win", "loss", "void", "pending"] | None = None,
+        rarity: Literal["sharp", "epic", "legendary", "mythic"] | None = None,
         category: str | None = None,
         from_: str | None = None,
         to: str | None = None,
+        season: str | None = None,
         if_none_match: str | None = None,
     ) -> ApiResponse[GetPickOfTheDayArchiveResponse] | ApiResponse[NotModifiedResponse]:
         """Get the Pick of the Day track record.
@@ -15317,11 +15401,13 @@ class AsyncResponseOperationsMixin:
             limit: Rows per page of picks, 1 to 200, default 50. An integer outside that range is clamped into it, like every list limit, and X-Effective-Query reports the limit ...
             cursor: The page.next_cursor of the previous page: the rows after it, newest first. A cursor is a position in the record, pick_date.pick_rank (YYYY-MM-DD.N), so a pick ...
             outcome: Filter picks by settlement status (case-insensitive): win, loss, void, or pending. Filters picks before pagination, while days and hit_rate still describe the ...
+            rarity: Filter picks by card tier (case-insensitive): sharp, epic, legendary, or mythic. Filters picks before pagination, while days, hit_rate, and drop_rates still ...
             category: Case-insensitive sport or league filter matched against each visible row's category (for example Basketball or Soccer) or display_category (for example NBA, ...
             from_: Inclusive start product day (America/New_York) in YYYY-MM-DD form, filtering picks where pick_date >= from. Malformed dates or from > to return 400 bad_request ...
             to: Inclusive end product day (America/New_York) in YYYY-MM-DD form, filtering picks where pick_date <= to. Malformed dates return 400 bad_request with ...
+            season: Season scope: all (default, all seasons combined), current (active product-day season), or a positive season number (1 for Season I, 2 for Season II). Scopes ...
         """
-        result: ApiResponse[GetPickOfTheDayArchiveResponse] | ApiResponse[NotModifiedResponse] = await self._call("getPickOfTheDayArchive", path_params={}, query={"view": view, "limit": limit, "cursor": cursor, "outcome": outcome, "category": category, "from": from_, "to": to}, if_none_match=if_none_match)
+        result: ApiResponse[GetPickOfTheDayArchiveResponse] | ApiResponse[NotModifiedResponse] = await self._call("getPickOfTheDayArchive", path_params={}, query={"view": view, "limit": limit, "cursor": cursor, "outcome": outcome, "rarity": rarity, "category": category, "from": from_, "to": to, "season": season}, if_none_match=if_none_match)
         return result
 
     @overload
@@ -15329,7 +15415,8 @@ class AsyncResponseOperationsMixin:
         self,
         *,
         view: Literal["full", "summary"] | None = None,
-        sections: list[Literal["hit_rate", "series", "market_expectations", "outcome_stats", "ask_comparison", "days", "categories", "sports", "tiers", "months", "price_bands", "market_types", "total_sides", "streaks", "records", "voids"]] | None = None,
+        sections: list[Literal["hit_rate", "series", "market_expectations", "outcome_stats", "ask_comparison", "days", "categories", "sports", "tiers", "rarities", "months", "price_bands", "market_types", "total_sides", "streaks", "records", "voids", "seasons", "drop_rates"]] | None = None,
+        season: str | None = None,
         if_none_match: None = None,
     ) -> ApiResponse[GetPickOfTheDayStatsResponse]: ...
 
@@ -15338,7 +15425,8 @@ class AsyncResponseOperationsMixin:
         self,
         *,
         view: Literal["full", "summary"] | None = None,
-        sections: list[Literal["hit_rate", "series", "market_expectations", "outcome_stats", "ask_comparison", "days", "categories", "sports", "tiers", "months", "price_bands", "market_types", "total_sides", "streaks", "records", "voids"]] | None = None,
+        sections: list[Literal["hit_rate", "series", "market_expectations", "outcome_stats", "ask_comparison", "days", "categories", "sports", "tiers", "rarities", "months", "price_bands", "market_types", "total_sides", "streaks", "records", "voids", "seasons", "drop_rates"]] | None = None,
+        season: str | None = None,
         if_none_match: str | None,
     ) -> ApiResponse[GetPickOfTheDayStatsResponse] | ApiResponse[NotModifiedResponse]: ...
 
@@ -15346,7 +15434,8 @@ class AsyncResponseOperationsMixin:
         self,
         *,
         view: Literal["full", "summary"] | None = None,
-        sections: list[Literal["hit_rate", "series", "market_expectations", "outcome_stats", "ask_comparison", "days", "categories", "sports", "tiers", "months", "price_bands", "market_types", "total_sides", "streaks", "records", "voids"]] | None = None,
+        sections: list[Literal["hit_rate", "series", "market_expectations", "outcome_stats", "ask_comparison", "days", "categories", "sports", "tiers", "rarities", "months", "price_bands", "market_types", "total_sides", "streaks", "records", "voids", "seasons", "drop_rates"]] | None = None,
+        season: str | None = None,
         if_none_match: str | None = None,
     ) -> ApiResponse[GetPickOfTheDayStatsResponse] | ApiResponse[NotModifiedResponse]:
         """Get the Pick of the Day track-record breakdown.
@@ -15354,9 +15443,9 @@ class AsyncResponseOperationsMixin:
         ``GET /api/v1/pick-of-the-day/stats`` (operationId ``getPickOfTheDayStats``).
 
         The figures behind the stats page, computed from the same rows the archive publishes:
-        the hit rate, the win rate the market expected at publication, flat-stake outcome stats
-        (drawdown, rolling form, profit factor, concentration), and buckets by day, sport,
-        category, access group, month, entry-price ...
+        the hit rate, the win rate the market expected at publication, tier-weighted outcome
+        stats (drawdown, rolling form, profit factor, concentration at each pick's stake_units *
+        $1,000 stake), and buckets by day, ...
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
@@ -15364,14 +15453,17 @@ class AsyncResponseOperationsMixin:
         Query parameters:
             view: full (default) is every section. summary returns view, sections and every section except the five that grow with the record: series, days, categories, months ...
             sections: Exactly the sections to return, in the body's order whatever the request order. Repeatable and comma-separated: hit_rate, series, market_expectations, ...
+            season: Season scope: all (default, all seasons combined), current (active product-day season), or a positive season number (1 for Season I, 2 for Season II). Scopes ...
         """
-        result: ApiResponse[GetPickOfTheDayStatsResponse] | ApiResponse[NotModifiedResponse] = await self._call("getPickOfTheDayStats", path_params={}, query={"view": view, "sections": sections}, if_none_match=if_none_match)
+        result: ApiResponse[GetPickOfTheDayStatsResponse] | ApiResponse[NotModifiedResponse] = await self._call("getPickOfTheDayStats", path_params={}, query={"view": view, "sections": sections, "season": season}, if_none_match=if_none_match)
         return result
 
     @overload
     async def get_pick_of_the_day_ledger(
         self,
         *,
+        season: str | None = None,
+        rarity: Literal["sharp", "epic", "legendary", "mythic"] | None = None,
         if_none_match: None = None,
     ) -> ApiResponse[GetPickOfTheDayLedgerResponse]: ...
 
@@ -15379,12 +15471,16 @@ class AsyncResponseOperationsMixin:
     async def get_pick_of_the_day_ledger(
         self,
         *,
+        season: str | None = None,
+        rarity: Literal["sharp", "epic", "legendary", "mythic"] | None = None,
         if_none_match: str | None,
     ) -> ApiResponse[GetPickOfTheDayLedgerResponse] | ApiResponse[NotModifiedResponse]: ...
 
     async def get_pick_of_the_day_ledger(
         self,
         *,
+        season: str | None = None,
+        rarity: Literal["sharp", "epic", "legendary", "mythic"] | None = None,
         if_none_match: str | None = None,
     ) -> ApiResponse[GetPickOfTheDayLedgerResponse] | ApiResponse[NotModifiedResponse]:
         """Get the Pick of the Day commitment ledger.
@@ -15398,8 +15494,12 @@ class AsyncResponseOperationsMixin:
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
+
+        Query parameters:
+            season: Season scope: all (default, every published pick across all seasons), current (active product-day season), or a positive season number (1 for Season I, 2 for ...
+            rarity: Card-tier filter (case-insensitive): sharp, epic, legendary, or mythic. Filters entries[] and recomputes entry_count, sealed_count, opened_count, and ...
         """
-        result: ApiResponse[GetPickOfTheDayLedgerResponse] | ApiResponse[NotModifiedResponse] = await self._call("getPickOfTheDayLedger", path_params={}, query={}, if_none_match=if_none_match)
+        result: ApiResponse[GetPickOfTheDayLedgerResponse] | ApiResponse[NotModifiedResponse] = await self._call("getPickOfTheDayLedger", path_params={}, query={"season": season, "rarity": rarity}, if_none_match=if_none_match)
         return result
 
     async def list_trending_wallets(
@@ -15510,7 +15610,7 @@ class AsyncResponseOperationsMixin:
             league: A league slug of the sport, for example premier-league or cs2, from GET /api/v1/leaderboard/leagues. Omit it for the sport board.
             sort: Ranking axis. Any other value returns 400 bad_request with error.param=sort.
             limit: Rows to return from the top of the board. Out-of-range values are clamped to 1..100.
-            execution_mode: Filter rows by deterministic execution-mode classification over settled sports and esports $20+ sample markets (since 2026-12-01, #37269). Repeatable and ...
+            execution_mode: Filter rows by deterministic per-sport (or per-league when league is set) execution-mode classification over settled $20+ sample markets in that sport or ...
         """
         result: ApiResponse[GetSportLeaderboardResponse] | ApiResponse[NotModifiedResponse] = await self._call("getSportLeaderboard", path_params={"sport": sport}, query={"league": league, "sort": sort, "limit": limit, "execution_mode": execution_mode}, if_none_match=if_none_match)
         return result
@@ -16270,9 +16370,9 @@ class AsyncResponseOperationsMixin:
         ``GET /api/v1/market/{condition_id}/candles`` (operationId ``getMarketCandles``).
 
         Provider-first bucketed OHLC price candles for a market's outcome tokens, open or
-        resolved. resolution=5m and 1h backfill historical buckets in a single Polymarket CLOB
-        POST /batch-prices-history call (basis provider_bucket) and splice sub-second rolling
-        OHLC bars aggregated from live CLOB quotes ...
+        resolved. resolution=5m and 1h backfill historical buckets from Polymarket Data API GET
+        /v2/prices-history (basis provider_bucket) and splice sub-second rolling OHLC bars
+        aggregated from live CLOB quotes and trades ...
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
@@ -16752,6 +16852,7 @@ class AsyncResponseOperationsMixin:
         self,
         *,
         sport: str | None = None,
+        category: str | None = None,
         league: str | None = None,
         status: Literal["scheduled", "live", "paused", "ended", "postponed", "cancelled", "suspended", "delayed", "unknown"] | None = None,
         starts_after: str | None = None,
@@ -16769,6 +16870,7 @@ class AsyncResponseOperationsMixin:
         self,
         *,
         sport: str | None = None,
+        category: str | None = None,
         league: str | None = None,
         status: Literal["scheduled", "live", "paused", "ended", "postponed", "cancelled", "suspended", "delayed", "unknown"] | None = None,
         starts_after: str | None = None,
@@ -16785,6 +16887,7 @@ class AsyncResponseOperationsMixin:
         self,
         *,
         sport: str | None = None,
+        category: str | None = None,
         league: str | None = None,
         status: Literal["scheduled", "live", "paused", "ended", "postponed", "cancelled", "suspended", "delayed", "unknown"] | None = None,
         starts_after: str | None = None,
@@ -16809,18 +16912,19 @@ class AsyncResponseOperationsMixin:
         then returns ``NotModifiedResponse`` and your cached body is still current.
 
         Query parameters:
-            sport: Canonical sport bucket, case-insensitive, with - and _ read as a space: table-tennis and Table Tennis are the same bucket. Omit for every covered sport. A ...
+            sport: Canonical sport bucket (or known league code such as nba, nfl, ucl, nhl or mlb when league is omitted, plus american-football and gridiron aliases for ...
+            category: Alias for sport, matching sibling /api/v1 category filters: accepts canonical sport buckets, american-football / gridiron aliases for Football, and known ...
             league: League tag, case-insensitive, as this list's coverage.leagues spells it (GET /api/v1/coverage lists no leagues): nfl, epl, cs2, euroleague, cbb, cwbb, bkbsl. ...
             status: Keep only games in this state. ended, cancelled and postponed also list finished games that have left the live board, read from their stored records, for ...
             starts_after: RFC 3339 instant. Keep only games whose kickoff is at or after it. Games with no published kickoff are excluded whenever either bound is set. With a finished ...
             starts_before: RFC 3339 instant. Keep only games whose kickoff is at or before it. Must be at or after starts_after.
             window: Which games to read. all, the default, lists the whole covered catalog, which can start with games the provider still holds open weeks after kickoff. now lists ...
-            protocol_version: v1 lists the games with a market on Polymarket's CTF exchanges, v2 the ones with a market on Protocol V2 (ExchangeV3), and each listed game's markets[] keeps ...
+            protocol_version: v1 lists the games with a winner market on Polymarket's CTF exchanges, v2 the ones with a winner market on Protocol V2 (ExchangeV3), and each listed game's ...
             limit: Page size. Out-of-range values are clamped to 1..100.
-            cursor: Opaque gms_v1_ cursor from next_cursor. It pins the page position (kickoff and event_slug), not a snapshot: the catalog is live, so a game added or removed ...
+            cursor: Opaque gms_v2_ cursor from next_cursor. It pins the page position (kickoff and event_slug), not a snapshot: the catalog is live, so a game added or removed ...
             expand: sharp_money adds each game's sharp_money, the GameSharpMoney object GET /api/v1/games/{event_slug}/sharp-money returns, read from the sport board's cached ...
         """
-        result: ApiResponse[ListGamesResponse] | ApiResponse[NotModifiedResponse] = await self._call("listGames", path_params={}, query={"sport": sport, "league": league, "status": status, "starts_after": starts_after, "starts_before": starts_before, "window": window, "protocol_version": protocol_version, "limit": limit, "cursor": cursor, "expand": expand}, if_none_match=if_none_match)
+        result: ApiResponse[ListGamesResponse] | ApiResponse[NotModifiedResponse] = await self._call("listGames", path_params={}, query={"sport": sport, "category": category, "league": league, "status": status, "starts_after": starts_after, "starts_before": starts_before, "window": window, "protocol_version": protocol_version, "limit": limit, "cursor": cursor, "expand": expand}, if_none_match=if_none_match)
         return result
 
     @overload
@@ -16991,8 +17095,8 @@ class AsyncResponseOperationsMixin:
 
         A game's newest fills across every market in it, newest first and live: the moneyline,
         spreads, totals and every prop, player props included. The same rows the 0xinsider game
-        page's activity list shows a Pro viewer, read from the same live stream. Every fill, not
-        only large ones: GET ...
+        page's activity list shows a Pro viewer. Every fill, not only large ones: GET
+        /api/v1/large-trades?event_slug= lists the ...
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
@@ -18166,10 +18270,10 @@ class AsyncResponseOperationsMixin:
             kind: All views: sports excludes the Esports bucket; esports selects only Esports. Omit for both. Combines with other selections using AND. Selected reads echo ...
             sports: Canonical sport buckets, including Esports and Table Tennis, matched case-insensitively. Unknown names and league aliases such as NFL are rejected in sports; ...
             leagues: Normalized machine/provider league identities, such as nfl, cfb, nba, epl, cs2, lol, dota2 or valorant. Known wire/tag aliases normalize; other provider keys ...
-            market_types: Exact provider sports_market_type values. This is an open provider taxonomy, distinct from exact market IDs. Read market_context.market_type; missing selected ...
+            market_types: Provider sports_market_type values, normalized to trimmed lowercase and matched case-insensitively. This is an open provider taxonomy, distinct from exact ...
             condition_ids: Exact market selections. Raw provider condition IDs and the existing mkt_-prefixed aliases normalize to raw IDs. Unknown well-formed IDs return an empty ...
-            event_slugs: Exact provider event slugs. Use event_slug returned on the row; no title or slug-prefix guessing. All views. Repeat this query key or put comma-separated ...
-            series_slugs: Exact provider series slugs. Read market_context.series_slug; a missing selected series excludes the row. All views. Repeat this query key or put ...
+            event_slugs: Provider event slugs, normalized to trimmed lowercase and matched case-insensitively against either the row's exact event_slug or its canonical match stem (up ...
+            series_slugs: Provider series slugs, normalized to trimmed lowercase and matched case-insensitively. Read market_context.series_slug; a missing selected series excludes the ...
         """
         result: ApiResponse[EdgeHunterBoardResponse | EdgeHunterSignalsResponse | EdgeHunterObservationsResponse] | ApiResponse[NotModifiedResponse] = await self._call("getEdgeHunter", path_params={}, query={"view": view, "category": category, "cohort": cohort, "admission": admission, "place_exits_since": place_exits_since, "min_grade": min_grade, "limit": limit, "cursor": cursor, "horizon_hours": horizon_hours, "kind": kind, "sports": sports, "leagues": leagues, "market_types": market_types, "condition_ids": condition_ids, "event_slugs": event_slugs, "series_slugs": series_slugs}, if_none_match=if_none_match)
         return result
