@@ -76,6 +76,7 @@ from .types import (
     GetTraderResponse,
     GetWhaleTradeResponse,
     ListCategoryLeadersResponse,
+    ListFuturesResponse,
     ListGameMarketsResponse,
     ListGameTradesResponse,
     ListGamesResponse,
@@ -196,6 +197,7 @@ OPERATIONS: dict[str, Operation] = {
     "getMarketWalletsInOut": Operation("GET", "/api/v1/market/{condition_id}/wallets-in-out", streaming=False, redirect=False),
     "listSuspiciousTrades": Operation("GET", "/api/v1/suspicious-trades", streaming=False, redirect=False),
     "getSuspiciousTrade": Operation("GET", "/api/v1/suspicious-trades/{id}", streaming=False, redirect=False),
+    "listFutures": Operation("GET", "/api/v1/futures", streaming=False, redirect=False),
     "listGames": Operation("GET", "/api/v1/games", streaming=False, redirect=False),
     "getGame": Operation("GET", "/api/v1/games/{event_slug}", streaming=False, redirect=False),
     "listGameMarkets": Operation("GET", "/api/v1/games/{event_slug}/markets", streaming=False, redirect=False),
@@ -272,9 +274,9 @@ class OperationsMixin:
         ``GET /api/v1`` (operationId ``getApiDiscovery``).
 
         Unauthenticated API-origin discovery document pointing agents to the canonical API base
-        URL, full docs, web-origin OpenAPI spec, health check, and the COMPLETE index of
-        authenticated data routes. data.authenticated_routes is the whole authenticated route
-        surface, not a sample: it carries every ...
+        URL, full docs, web-origin OpenAPI spec, health check, and the COMPLETE index of active
+        authenticated data routes. data.authenticated_routes is the active authenticated route
+        surface, not a sample: it omits ...
         """
         result: GetApiDiscoveryResponse = self._call("getApiDiscovery", path_params={}, query={})
         return result
@@ -518,7 +520,7 @@ class OperationsMixin:
         Query parameters:
             from_: Inclusive RFC3339 lower bound on the trade time. Defaults to 90 days before to.
             to: Exclusive RFC3339 upper bound on the trade time. Defaults to now; must be after from, and at most 366 days after it.
-            min_size: Minimum trade size in USD. The capture floor was 3,000 USD before 2026-07-06 and 10,000 USD from then (1,000 USD in earnings markets), so 10000 gives one size ...
+            min_size: Minimum trade size in USD. Defaults to 10000, matching the 10,000 USD capture floor from 2026-07-06 onward (giving one size rule across the whole archive). The ...
             category: Filter by market category (case-insensitive). A canonical bucket name (e.g. Basketball) matches every provider member that folds into it (NBA, WNBA, NCAAB); a ...
         """
         result: GetTraderClvResponse | NotModifiedResponse = self._call("getTraderClv", path_params={"address": address}, query={"from": from_, "to": to, "min_size": min_size, "category": category}, if_none_match=if_none_match)
@@ -565,7 +567,7 @@ class OperationsMixin:
 
         ``GET /api/v1/trader/{address}/copy-test`` (operationId ``getTraderCopyTest``).
 
-        Replays one wallet's Polymarket sports and esports large buys (5,000 USD+, side = 0)
+        Replays one wallet's Polymarket sports and esports large buys (10,000 USD+, side = 0)
         against the live top-of-book asks recorded 60 and 300 seconds after each fill in
         large_trade_follow_quotes, net of the market's taker fee (fee_rate * p * (1 - p) per
         share). Prospective from coverage_from ...
@@ -936,7 +938,7 @@ class OperationsMixin:
             protocol_version: v1 keeps the props that trade on Polymarket's CTF exchanges, v2 the ones on Protocol V2 (ExchangeV3), each row's protocol_version. Omitted keeps both. Judged ...
             limit: Page size. Out-of-range values are clamped to 1..200.
             cursor: Opaque prp_v1_ cursor from next_cursor, sent with the same filters. A cursor this endpoint did not issue returns 400 with error.param=cursor.
-            expand: quotes adds each outcome's cached quote, as on GET /api/v1/games/{event_slug}/markets; it adds 1 to the cost, on every plan. Repeatable: quotes.
+            expand: quotes adds each outcome's cached quote, as on GET /api/v1/games/{event_slug}/markets; it adds 1 to the cost. Repeatable: quotes.
         """
         result: ListPropsResponse | NotModifiedResponse = self._call("listProps", path_params={}, query={"league": league, "starts_after": starts_after, "starts_before": starts_before, "player": player, "stat": stat, "status": status, "max_spread_c": max_spread_c, "min_book_usd_within_2c": min_book_usd_within_2c, "protocol_version": protocol_version, "limit": limit, "cursor": cursor, "expand": expand}, if_none_match=if_none_match)
         return result
@@ -1222,7 +1224,7 @@ class OperationsMixin:
         Query parameters:
             limit: Maximum number of recent large trades to return. Out-of-range values are clamped to 1..100.
             cursor: Pagination cursor from previous response's next_cursor.
-            min_size: Minimum trade size in USD.
+            min_size: Minimum trade size in USD. From 2026-07-06 every stored trade is 10,000 USD or more and priced below 0.97 (the response's coverage object), so the default of ...
             category: Filter by market category (case-insensitive). A canonical bucket name (e.g. Basketball) matches every provider member that folds into it (NBA, WNBA, NCAAB); a ...
             min_grade: Minimum trader grade now (trader.grade), the wallet's grade when this page is read, not when the trade filled. A wallet re-graded after a trade enters or ...
             min_grade_at_trade: Minimum grade the trader held when the trade filled (trader.grade_at_trade). Only rows whose trader.grade_at_trade_status is graded can match, so a trade ...
@@ -1310,7 +1312,7 @@ class OperationsMixin:
         Query parameters:
             limit: Maximum number of recent large trades to return. Out-of-range values are clamped to 1..100.
             cursor: Pagination cursor from previous response's next_cursor.
-            min_size: Minimum trade size in USD.
+            min_size: Minimum trade size in USD. From 2026-07-06 every stored trade is 10,000 USD or more and priced below 0.97 (the response's coverage object), so the default of ...
             category: Filter by market category (case-insensitive). A canonical bucket name (e.g. Basketball) matches every provider member that folds into it (NBA, WNBA, NCAAB); a ...
             min_grade: Minimum trader grade now (trader.grade), the wallet's grade when this page is read, not when the trade filled. A wallet re-graded after a trade enters or ...
             min_grade_at_trade: Minimum grade the trader held when the trade filled (trader.grade_at_trade). Only rows whose trader.grade_at_trade_status is graded can match, so a trade ...
@@ -1407,7 +1409,7 @@ class OperationsMixin:
         Query parameters:
             limit: Maximum number of historical large trades to return. Out-of-range values are clamped to 1..100.
             cursor: Pagination cursor from previous response's next_cursor. Prefix: wth_. URL-encode when replaying as a query parameter.
-            min_size: Minimum trade size in USD. The capture floor was 3,000 USD before 2026-07-06 and 10,000 USD from then (1,000 USD in earnings markets), so 10000 gives one size ...
+            min_size: Minimum trade size in USD. The capture floor was 3,000 USD before 2026-07-06 and 10,000 USD from then (the response's coverage object), so the default of 5000 ...
             condition_id: Exact raw provider condition_id. Unknown markets return an empty list.
             trader: Trader wallet address, timestamp-suffixed wallet alias, username, or trd_-prefixed trader ID, resolved against the traders table. Unknown traders return an ...
             category: Filter by market category (case-insensitive). A canonical bucket name (e.g. Basketball) matches every provider member that folds into it (NBA, WNBA, NCAAB); a ...
@@ -1507,7 +1509,7 @@ class OperationsMixin:
         Query parameters:
             limit: Maximum number of historical large trades to return. Out-of-range values are clamped to 1..100.
             cursor: Pagination cursor from previous response's next_cursor. Prefix: wth_. URL-encode when replaying as a query parameter.
-            min_size: Minimum trade size in USD.
+            min_size: Minimum trade size in USD. The capture floor was 3,000 USD before 2026-07-06 and 10,000 USD from then (the response's coverage object), so the default of 5000 ...
             condition_id: Exact raw provider condition_id. Unknown markets return an empty list.
             trader: Trader wallet address, timestamp-suffixed wallet alias, or username resolved against the traders table. Unknown traders return an empty list.
             category: Filter by market category (case-insensitive). A canonical bucket name (e.g. Basketball) matches every provider member that folds into it (NBA, WNBA, NCAAB); a ...
@@ -1803,7 +1805,7 @@ class OperationsMixin:
         Returns entitled published picks for the current product day, or for the past product
         day named by `date`. Pro includes five selections in total: the designated free
         selection and the first four non-free selections in publication order. Max opens every
-        available selection, up to twenty-five. New ...
+        available selection, up to twenty-five. A day ...
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
@@ -1893,7 +1895,7 @@ class OperationsMixin:
         self,
         *,
         view: Literal["full", "summary"] | None = None,
-        sections: list[Literal["hit_rate", "series", "market_expectations", "outcome_stats", "ask_comparison", "days", "categories", "sports", "tiers", "rarities", "months", "price_bands", "market_types", "total_sides", "streaks", "records", "voids", "seasons", "drop_rates"]] | None = None,
+        sections: list[Literal["hit_rate", "series", "market_expectations", "outcome_stats", "ask_comparison", "days", "categories", "sports", "tiers", "rarities", "rarity_performance", "months", "price_bands", "market_types", "total_sides", "streaks", "records", "voids", "seasons", "drop_rates"]] | None = None,
         season: str | None = None,
         if_none_match: None = None,
     ) -> GetPickOfTheDayStatsResponse: ...
@@ -1903,7 +1905,7 @@ class OperationsMixin:
         self,
         *,
         view: Literal["full", "summary"] | None = None,
-        sections: list[Literal["hit_rate", "series", "market_expectations", "outcome_stats", "ask_comparison", "days", "categories", "sports", "tiers", "rarities", "months", "price_bands", "market_types", "total_sides", "streaks", "records", "voids", "seasons", "drop_rates"]] | None = None,
+        sections: list[Literal["hit_rate", "series", "market_expectations", "outcome_stats", "ask_comparison", "days", "categories", "sports", "tiers", "rarities", "rarity_performance", "months", "price_bands", "market_types", "total_sides", "streaks", "records", "voids", "seasons", "drop_rates"]] | None = None,
         season: str | None = None,
         if_none_match: str | None,
     ) -> GetPickOfTheDayStatsResponse | NotModifiedResponse: ...
@@ -1912,7 +1914,7 @@ class OperationsMixin:
         self,
         *,
         view: Literal["full", "summary"] | None = None,
-        sections: list[Literal["hit_rate", "series", "market_expectations", "outcome_stats", "ask_comparison", "days", "categories", "sports", "tiers", "rarities", "months", "price_bands", "market_types", "total_sides", "streaks", "records", "voids", "seasons", "drop_rates"]] | None = None,
+        sections: list[Literal["hit_rate", "series", "market_expectations", "outcome_stats", "ask_comparison", "days", "categories", "sports", "tiers", "rarities", "rarity_performance", "months", "price_bands", "market_types", "total_sides", "streaks", "records", "voids", "seasons", "drop_rates"]] | None = None,
         season: str | None = None,
         if_none_match: str | None = None,
     ) -> GetPickOfTheDayStatsResponse | NotModifiedResponse:
@@ -2286,7 +2288,7 @@ class OperationsMixin:
         Query parameters:
             since: RFC 3339 time, required without cursor. Rows whose settlement.observed_at is at or after it. With cursor, the cursor's position replaces it.
             sports_market_type: Comma-separated provider market types to keep, case-insensitive: moneyline, spreads, totals, a prop type; at most 64. Omitted: moneyline, or with cursor the ...
-            league: Comma-separated leagues to keep, as the rows' league reports them (nba, epl, or pga for PGA Tour golf); at most 32, each starting with a letter and holding no ...
+            league: Comma-separated league tags to keep (nba, epl, pga for PGA Tour golf, cricbbl, honor-of-kings); at most 32 values, each at most 32 letters, digits, hyphens or ...
             condition_id: Comma-separated market condition ids to keep (0x and 64 hex digits, case-insensitive); at most 20. A polyv2 copy of a game is listed when its own condition id ...
             event_slug: Comma-separated event slugs to keep, matched exactly; at most 10. A polyv2 copy has its own slug (polyv2-nba-phi-chi-2026-11-08), and naming it lists the copy. ...
             limit: Page size. Out-of-range values are clamped to 1..100.
@@ -2348,10 +2350,10 @@ class OperationsMixin:
         then returns ``NotModifiedResponse`` and your cached body is still current.
 
         Query parameters:
-            category: Filter by market category (case-insensitive). A canonical bucket name (e.g. Basketball) matches every provider member that folds into it (NBA, WNBA, NCAAB); a ...
+            category: Filter by market category (case-insensitive). A canonical sport bucket (e.g. Basketball, Football, Racing) matches every provider member that folds into it ...
             status: Filter by market status. A market is closed once Polymarket has closed trading or it has resolved, and active otherwise; all returns both.
             platform: Filter by source platform. Explore is Polymarket-only; polymarket is the only supported value and the parameter is accepted for backward-compatibility but does ...
-            sort: Sort order for the discovery feed. `large_trades` ranks by large-trade activity; `whales` is its deprecated spelling and selects the same order until its ...
+            sort: Sort order for the discovery feed. Every entry is placed by one market, its representative: a standalone entry by its own market, a group by its highest-ranked ...
             cursor: Opaque pagination cursor from the previous response.
             limit: Page size. Out-of-range values are clamped to 1..48.
             q: Keyword search against market titles. At most 64 characters before whitespace trimming.
@@ -2370,6 +2372,7 @@ class OperationsMixin:
         platform: Literal["polymarket", "all"] | None = None,
         min_grade: Literal["S", "A", "B", "C", "D", "F"] | None = None,
         direction: Literal["YES", "NO"] | None = None,
+        status: Literal["active", "closed", "all"] | None = None,
         condition_id: str | None = None,
         event_slug: str | None = None,
         if_none_match: None = None,
@@ -2386,6 +2389,7 @@ class OperationsMixin:
         platform: Literal["polymarket", "all"] | None = None,
         min_grade: Literal["S", "A", "B", "C", "D", "F"] | None = None,
         direction: Literal["YES", "NO"] | None = None,
+        status: Literal["active", "closed", "all"] | None = None,
         condition_id: str | None = None,
         event_slug: str | None = None,
         if_none_match: str | None,
@@ -2401,6 +2405,7 @@ class OperationsMixin:
         platform: Literal["polymarket", "all"] | None = None,
         min_grade: Literal["S", "A", "B", "C", "D", "F"] | None = None,
         direction: Literal["YES", "NO"] | None = None,
+        status: Literal["active", "closed", "all"] | None = None,
         condition_id: str | None = None,
         event_slug: str | None = None,
         if_none_match: str | None = None,
@@ -2425,10 +2430,11 @@ class OperationsMixin:
             platform: Filter by source platform. all is a request-side no-op.
             min_grade: Minimum latest trader grade included in the flow. Default A means S and A only (#36564, #36883); pass B for S/A/B; unranked traders are excluded.
             direction: Optional post-aggregate flow direction filter.
+            status: Filter by market lifecycle status. active (default; open is accepted as an alias) returns only open, unresolved, un-ended markets; closed returns closed, ...
             condition_id: Only this market's flow: an exact raw provider condition_id. Cannot be combined with event_slug (400). An unknown market returns an empty list.
             event_slug: Only the markets of one game: every market of the game behind this event slug, the moneyline, spreads, totals and props, as GET ...
         """
-        result: ListSmartMoneyFlowsResponse | NotModifiedResponse = self._call("listSmartMoneyFlows", path_params={}, query={"timeframe": timeframe, "limit": limit, "cursor": cursor, "category": category, "platform": platform, "min_grade": min_grade, "direction": direction, "condition_id": condition_id, "event_slug": event_slug}, if_none_match=if_none_match)
+        result: ListSmartMoneyFlowsResponse | NotModifiedResponse = self._call("listSmartMoneyFlows", path_params={}, query={"timeframe": timeframe, "limit": limit, "cursor": cursor, "category": category, "platform": platform, "min_grade": min_grade, "direction": direction, "status": status, "condition_id": condition_id, "event_slug": event_slug}, if_none_match=if_none_match)
         return result
 
     @overload
@@ -2442,6 +2448,7 @@ class OperationsMixin:
         platform: Literal["polymarket", "all"] | None = None,
         min_grade: Literal["S", "A", "B", "C", "D", "F"] | None = None,
         direction: Literal["YES", "NO"] | None = None,
+        status: Literal["active", "closed", "all"] | None = None,
         condition_id: str | None = None,
         event_slug: str | None = None,
         if_none_match: None = None,
@@ -2458,6 +2465,7 @@ class OperationsMixin:
         platform: Literal["polymarket", "all"] | None = None,
         min_grade: Literal["S", "A", "B", "C", "D", "F"] | None = None,
         direction: Literal["YES", "NO"] | None = None,
+        status: Literal["active", "closed", "all"] | None = None,
         condition_id: str | None = None,
         event_slug: str | None = None,
         if_none_match: str | None,
@@ -2473,6 +2481,7 @@ class OperationsMixin:
         platform: Literal["polymarket", "all"] | None = None,
         min_grade: Literal["S", "A", "B", "C", "D", "F"] | None = None,
         direction: Literal["YES", "NO"] | None = None,
+        status: Literal["active", "closed", "all"] | None = None,
         condition_id: str | None = None,
         event_slug: str | None = None,
         if_none_match: str | None = None,
@@ -2497,10 +2506,11 @@ class OperationsMixin:
             platform: Filter by source platform. all is a request-side no-op.
             min_grade: Minimum latest trader grade included in the flow. Default A means S and A only (#36564, #36883); pass B for S/A/B; unranked traders are excluded.
             direction: Optional post-aggregate flow direction filter.
+            status: Filter by market lifecycle status. active (default; open is accepted as an alias) returns only open, unresolved, un-ended markets; closed returns closed, ...
             condition_id: Only this market's flow: an exact raw provider condition_id. Cannot be combined with event_slug (400). An unknown market returns an empty list.
             event_slug: Only the markets of one game: every market of the game behind this event slug, the moneyline, spreads, totals and props, as GET ...
         """
-        result: ListSmartMoneyFlowsResponse | NotModifiedResponse = self._call("listSharpMoneyFlows", path_params={}, query={"timeframe": timeframe, "limit": limit, "cursor": cursor, "category": category, "platform": platform, "min_grade": min_grade, "direction": direction, "condition_id": condition_id, "event_slug": event_slug}, if_none_match=if_none_match)
+        result: ListSmartMoneyFlowsResponse | NotModifiedResponse = self._call("listSharpMoneyFlows", path_params={}, query={"timeframe": timeframe, "limit": limit, "cursor": cursor, "category": category, "platform": platform, "min_grade": min_grade, "direction": direction, "status": status, "condition_id": condition_id, "event_slug": event_slug}, if_none_match=if_none_match)
         return result
 
     def get_coverage(
@@ -3074,7 +3084,8 @@ class OperationsMixin:
 
         One market's stored market_price_moved detections, newest episode first, with the same
         items, filters and paging as GET /api/v1/price-moves?condition_id=. A market with no
-        stored move returns an empty page. Every plan with an API key. Cost is 1.
+        stored move returns an empty page. Pro and Max; a Free account's key answers 402
+        subscription_required. Cost is 1.
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
@@ -3161,7 +3172,7 @@ class OperationsMixin:
         then returns ``NotModifiedResponse`` and your cached body is still current.
 
         Query parameters:
-            league: One league prefix, lowercase, as the event slug starts: nba, nfl, epl, cs2. Name at most one of league, event_slug and condition_id.
+            league: One league tag, lowercase (at most 32 letters, digits, hyphens or underscores, starting with a letter), such as nba, nfl, epl, cs2, cricbbl or honor-of-kings. ...
             event_slug: One Polymarket event (game): the moves of each of its markets. An event outside sports and esports returns 404 market_out_of_scope.
             condition_id: One market's moves, as GET /api/v1/market/{condition_id}/price-moves returns them. Accepts the raw condition_id or the mkt_-prefixed market.id.
             min_move_cents: Least whole-cent level the move reached (level_cents). The detector stores moves of 2 cents or more, so 1 and 2 both return every move.
@@ -3323,6 +3334,54 @@ class OperationsMixin:
         then returns ``NotModifiedResponse`` and your cached body is still current.
         """
         result: GetSuspiciousTradeResponse | NotModifiedResponse = self._call("getSuspiciousTrade", path_params={"id": id}, query={}, if_none_match=if_none_match)
+        return result
+
+    @overload
+    def list_futures(
+        self,
+        *,
+        sport: str | None = None,
+        limit: int | None = None,
+        cursor: str | None = None,
+        if_none_match: None = None,
+    ) -> ListFuturesResponse: ...
+
+    @overload
+    def list_futures(
+        self,
+        *,
+        sport: str | None = None,
+        limit: int | None = None,
+        cursor: str | None = None,
+        if_none_match: str | None,
+    ) -> ListFuturesResponse | NotModifiedResponse: ...
+
+    def list_futures(
+        self,
+        *,
+        sport: str | None = None,
+        limit: int | None = None,
+        cursor: str | None = None,
+        if_none_match: str | None = None,
+    ) -> ListFuturesResponse | NotModifiedResponse:
+        """List live futures.
+
+        ``GET /api/v1/futures`` (operationId ``listFutures``).
+
+        Live sports futures events: the open sports markets with no kickoff and no market type.
+        Most are season and tournament winners, awards and league outrights; the rest are
+        season-long props Polymarket files under a sport, such as a halftime show or a player's
+        next team, and no field tells the two ...
+
+        Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
+        then returns ``NotModifiedResponse`` and your cached body is still current.
+
+        Query parameters:
+            sport: Keep events whose sport bucket or provider category matches, case-insensitive, with - and _ read as a space: Basketball, NBA, Soccer, formula-1. A value that ...
+            limit: Page size. Out-of-range values are clamped to 1..100.
+            cursor: Opaque ftr_v1_ cursor from next_cursor: the last row's end_date and event_slug. Send the same sport with it. A cursor this endpoint did not issue returns 400 ...
+        """
+        result: ListFuturesResponse | NotModifiedResponse = self._call("listFutures", path_params={}, query={"sport": sport, "limit": limit, "cursor": cursor}, if_none_match=if_none_match)
         return result
 
     @overload
@@ -4022,7 +4081,7 @@ class OperationsMixin:
         unknown method, or a notification method ...
 
         Query parameters:
-            toolsets: Shorten the tools/list answer to the named toolsets, separated by commas: core (16 tools: account, leaderboard, one trader, games, market search, the day's ...
+            toolsets: Choose which tools tools/list returns, separated by commas: core (default: account, leaderboard, one trader, games, market search, the day's picks, large and ...
         """
         result: CreateMcpJsonRpcResponseResponse = self._call("createMcpJsonRpcResponse", path_params={}, query={"toolsets": toolsets}, body=body)
         return result
@@ -4044,7 +4103,7 @@ class OperationsMixin:
 
         Query parameters:
             granularity: Required. Report granularity selector.
-            period: Required. Period token for the granularity. daily: UTC date YYYY-MM-DD. weekly: ISO week YYYY-WW for a durable canonical snapshot, or a from,to YYYY-MM-DD pair for an ...
+            period: Required. Period token for the granularity. daily: UTC date YYYY-MM-DD. weekly: ISO week YYYY-Www or YYYY-WW (for example, 2026-W50 or 2026-50) for a durable canonical ...
         """
         result: GetReportsResponse = self._call("getReports", path_params={}, query={"granularity": granularity, "period": period})
         return result
@@ -4079,15 +4138,15 @@ class OperationsMixin:
 
         ``GET /api/v1/reports/weekly`` (operationId ``getWeeklyReportSnapshot``).
 
-        Returns a weekly whale-activity report snapshot. Pass an ISO YYYY-WW token for a durable
-        canonical snapshot, or an exact from/to UTC range of at most 31 inclusive days for an
-        ephemeral response. The response identifies closed ranges as final and current ranges as
-        rolling.
+        Returns a weekly whale-activity report snapshot. Pass an ISO YYYY-Www or YYYY-WW token
+        (for example, 2026-W50 or 2026-50) for a durable canonical snapshot, or an exact from/to
+        UTC range of at most 31 inclusive days for an ephemeral response. The response
+        identifies closed ranges as final and ...
 
         Query parameters:
             from_: UTC source-range start in YYYY-MM-DD format; required with to. Together with to, selects an exact ephemeral range of at most 31 inclusive UTC days. A start ...
             to: UTC source-range end in YYYY-MM-DD format; required with from. Together with from, selects an exact ephemeral range of at most 31 inclusive UTC days. An end ...
-            week: ISO week selector in YYYY-WW format; alternative to from/to. Selects a durable canonical snapshot. A week that ends before 2024-03-01, the first day report ...
+            week: ISO week selector in YYYY-Www or YYYY-WW format (for example, 2026-W50 or 2026-50); alternative to from/to. Selects a durable canonical snapshot. A week that ...
         """
         result: GetReportsResponse = self._call("getWeeklyReportSnapshot", path_params={}, query={"from": from_, "to": to, "week": week})
         return result
@@ -4299,9 +4358,9 @@ class OperationsMixin:
         ``GET /api/v1/me`` (operationId ``getAccountIdentity``).
 
         Returns caller-owned account and credential IDs, credential validity, paid-data
-        entitlement, the plan (pro or max, null while paid access is lapsed) and approved
-        scopes. Read GET /api/v1/usage for the plan's per-minute rate limit and monthly quota
-        (#37127). Null scopes mean full legacy ...
+        entitlement (active, payment_overdue, lapsed or never_subscribed, with the recovery
+        action), the plan (pro or max, null without paid access) and approved scopes. Read GET
+        /api/v1/usage for the plan's per-minute rate ...
         """
         result: AccountIdentity = self._call("getAccountIdentity", path_params={}, query={})
         return result
@@ -4464,7 +4523,7 @@ class OperationsMixin:
             sample: Required. edge: the markets behind the row's edge (won X% of N markets, settled markets of every size where the side and price are known). record: the markets behind its ...
             within: scope: the league or esports title the row names; the default when it names one. category: the whole sport, the default otherwise. scope on a row that names ...
             limit: Markets per page, 1 to 200, default 50. An integer outside that range is clamped into it, and X-Effective-Query reports the limit applied; a value that is not ...
-            cursor: The next_cursor of the previous page: the markets after it, newest first. A value this list did not return in that form returns 400 bad_request with ...
+            cursor: The next_cursor of the previous page: continues the scan ordered by last_trade_at descending (newest trade first; settled_at can be later). A page can hold ...
         """
         result: GetPickOfTheDayWalletMarketsResponse | NotModifiedResponse = self._call("getPickOfTheDayWalletMarkets", path_params={"pick_id": pick_id, "address": address}, query={"sample": sample, "within": within, "limit": limit, "cursor": cursor}, if_none_match=if_none_match)
         return result
@@ -4779,9 +4838,9 @@ class ResponseOperationsMixin:
         ``GET /api/v1`` (operationId ``getApiDiscovery``).
 
         Unauthenticated API-origin discovery document pointing agents to the canonical API base
-        URL, full docs, web-origin OpenAPI spec, health check, and the COMPLETE index of
-        authenticated data routes. data.authenticated_routes is the whole authenticated route
-        surface, not a sample: it carries every ...
+        URL, full docs, web-origin OpenAPI spec, health check, and the COMPLETE index of active
+        authenticated data routes. data.authenticated_routes is the active authenticated route
+        surface, not a sample: it omits ...
         """
         result: ApiResponse[GetApiDiscoveryResponse] = self._call("getApiDiscovery", path_params={}, query={})
         return result
@@ -5025,7 +5084,7 @@ class ResponseOperationsMixin:
         Query parameters:
             from_: Inclusive RFC3339 lower bound on the trade time. Defaults to 90 days before to.
             to: Exclusive RFC3339 upper bound on the trade time. Defaults to now; must be after from, and at most 366 days after it.
-            min_size: Minimum trade size in USD. The capture floor was 3,000 USD before 2026-07-06 and 10,000 USD from then (1,000 USD in earnings markets), so 10000 gives one size ...
+            min_size: Minimum trade size in USD. Defaults to 10000, matching the 10,000 USD capture floor from 2026-07-06 onward (giving one size rule across the whole archive). The ...
             category: Filter by market category (case-insensitive). A canonical bucket name (e.g. Basketball) matches every provider member that folds into it (NBA, WNBA, NCAAB); a ...
         """
         result: ApiResponse[GetTraderClvResponse] | ApiResponse[NotModifiedResponse] = self._call("getTraderClv", path_params={"address": address}, query={"from": from_, "to": to, "min_size": min_size, "category": category}, if_none_match=if_none_match)
@@ -5072,7 +5131,7 @@ class ResponseOperationsMixin:
 
         ``GET /api/v1/trader/{address}/copy-test`` (operationId ``getTraderCopyTest``).
 
-        Replays one wallet's Polymarket sports and esports large buys (5,000 USD+, side = 0)
+        Replays one wallet's Polymarket sports and esports large buys (10,000 USD+, side = 0)
         against the live top-of-book asks recorded 60 and 300 seconds after each fill in
         large_trade_follow_quotes, net of the market's taker fee (fee_rate * p * (1 - p) per
         share). Prospective from coverage_from ...
@@ -5443,7 +5502,7 @@ class ResponseOperationsMixin:
             protocol_version: v1 keeps the props that trade on Polymarket's CTF exchanges, v2 the ones on Protocol V2 (ExchangeV3), each row's protocol_version. Omitted keeps both. Judged ...
             limit: Page size. Out-of-range values are clamped to 1..200.
             cursor: Opaque prp_v1_ cursor from next_cursor, sent with the same filters. A cursor this endpoint did not issue returns 400 with error.param=cursor.
-            expand: quotes adds each outcome's cached quote, as on GET /api/v1/games/{event_slug}/markets; it adds 1 to the cost, on every plan. Repeatable: quotes.
+            expand: quotes adds each outcome's cached quote, as on GET /api/v1/games/{event_slug}/markets; it adds 1 to the cost. Repeatable: quotes.
         """
         result: ApiResponse[ListPropsResponse] | ApiResponse[NotModifiedResponse] = self._call("listProps", path_params={}, query={"league": league, "starts_after": starts_after, "starts_before": starts_before, "player": player, "stat": stat, "status": status, "max_spread_c": max_spread_c, "min_book_usd_within_2c": min_book_usd_within_2c, "protocol_version": protocol_version, "limit": limit, "cursor": cursor, "expand": expand}, if_none_match=if_none_match)
         return result
@@ -5729,7 +5788,7 @@ class ResponseOperationsMixin:
         Query parameters:
             limit: Maximum number of recent large trades to return. Out-of-range values are clamped to 1..100.
             cursor: Pagination cursor from previous response's next_cursor.
-            min_size: Minimum trade size in USD.
+            min_size: Minimum trade size in USD. From 2026-07-06 every stored trade is 10,000 USD or more and priced below 0.97 (the response's coverage object), so the default of ...
             category: Filter by market category (case-insensitive). A canonical bucket name (e.g. Basketball) matches every provider member that folds into it (NBA, WNBA, NCAAB); a ...
             min_grade: Minimum trader grade now (trader.grade), the wallet's grade when this page is read, not when the trade filled. A wallet re-graded after a trade enters or ...
             min_grade_at_trade: Minimum grade the trader held when the trade filled (trader.grade_at_trade). Only rows whose trader.grade_at_trade_status is graded can match, so a trade ...
@@ -5817,7 +5876,7 @@ class ResponseOperationsMixin:
         Query parameters:
             limit: Maximum number of recent large trades to return. Out-of-range values are clamped to 1..100.
             cursor: Pagination cursor from previous response's next_cursor.
-            min_size: Minimum trade size in USD.
+            min_size: Minimum trade size in USD. From 2026-07-06 every stored trade is 10,000 USD or more and priced below 0.97 (the response's coverage object), so the default of ...
             category: Filter by market category (case-insensitive). A canonical bucket name (e.g. Basketball) matches every provider member that folds into it (NBA, WNBA, NCAAB); a ...
             min_grade: Minimum trader grade now (trader.grade), the wallet's grade when this page is read, not when the trade filled. A wallet re-graded after a trade enters or ...
             min_grade_at_trade: Minimum grade the trader held when the trade filled (trader.grade_at_trade). Only rows whose trader.grade_at_trade_status is graded can match, so a trade ...
@@ -5914,7 +5973,7 @@ class ResponseOperationsMixin:
         Query parameters:
             limit: Maximum number of historical large trades to return. Out-of-range values are clamped to 1..100.
             cursor: Pagination cursor from previous response's next_cursor. Prefix: wth_. URL-encode when replaying as a query parameter.
-            min_size: Minimum trade size in USD. The capture floor was 3,000 USD before 2026-07-06 and 10,000 USD from then (1,000 USD in earnings markets), so 10000 gives one size ...
+            min_size: Minimum trade size in USD. The capture floor was 3,000 USD before 2026-07-06 and 10,000 USD from then (the response's coverage object), so the default of 5000 ...
             condition_id: Exact raw provider condition_id. Unknown markets return an empty list.
             trader: Trader wallet address, timestamp-suffixed wallet alias, username, or trd_-prefixed trader ID, resolved against the traders table. Unknown traders return an ...
             category: Filter by market category (case-insensitive). A canonical bucket name (e.g. Basketball) matches every provider member that folds into it (NBA, WNBA, NCAAB); a ...
@@ -6014,7 +6073,7 @@ class ResponseOperationsMixin:
         Query parameters:
             limit: Maximum number of historical large trades to return. Out-of-range values are clamped to 1..100.
             cursor: Pagination cursor from previous response's next_cursor. Prefix: wth_. URL-encode when replaying as a query parameter.
-            min_size: Minimum trade size in USD.
+            min_size: Minimum trade size in USD. The capture floor was 3,000 USD before 2026-07-06 and 10,000 USD from then (the response's coverage object), so the default of 5000 ...
             condition_id: Exact raw provider condition_id. Unknown markets return an empty list.
             trader: Trader wallet address, timestamp-suffixed wallet alias, or username resolved against the traders table. Unknown traders return an empty list.
             category: Filter by market category (case-insensitive). A canonical bucket name (e.g. Basketball) matches every provider member that folds into it (NBA, WNBA, NCAAB); a ...
@@ -6310,7 +6369,7 @@ class ResponseOperationsMixin:
         Returns entitled published picks for the current product day, or for the past product
         day named by `date`. Pro includes five selections in total: the designated free
         selection and the first four non-free selections in publication order. Max opens every
-        available selection, up to twenty-five. New ...
+        available selection, up to twenty-five. A day ...
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
@@ -6400,7 +6459,7 @@ class ResponseOperationsMixin:
         self,
         *,
         view: Literal["full", "summary"] | None = None,
-        sections: list[Literal["hit_rate", "series", "market_expectations", "outcome_stats", "ask_comparison", "days", "categories", "sports", "tiers", "rarities", "months", "price_bands", "market_types", "total_sides", "streaks", "records", "voids", "seasons", "drop_rates"]] | None = None,
+        sections: list[Literal["hit_rate", "series", "market_expectations", "outcome_stats", "ask_comparison", "days", "categories", "sports", "tiers", "rarities", "rarity_performance", "months", "price_bands", "market_types", "total_sides", "streaks", "records", "voids", "seasons", "drop_rates"]] | None = None,
         season: str | None = None,
         if_none_match: None = None,
     ) -> ApiResponse[GetPickOfTheDayStatsResponse]: ...
@@ -6410,7 +6469,7 @@ class ResponseOperationsMixin:
         self,
         *,
         view: Literal["full", "summary"] | None = None,
-        sections: list[Literal["hit_rate", "series", "market_expectations", "outcome_stats", "ask_comparison", "days", "categories", "sports", "tiers", "rarities", "months", "price_bands", "market_types", "total_sides", "streaks", "records", "voids", "seasons", "drop_rates"]] | None = None,
+        sections: list[Literal["hit_rate", "series", "market_expectations", "outcome_stats", "ask_comparison", "days", "categories", "sports", "tiers", "rarities", "rarity_performance", "months", "price_bands", "market_types", "total_sides", "streaks", "records", "voids", "seasons", "drop_rates"]] | None = None,
         season: str | None = None,
         if_none_match: str | None,
     ) -> ApiResponse[GetPickOfTheDayStatsResponse] | ApiResponse[NotModifiedResponse]: ...
@@ -6419,7 +6478,7 @@ class ResponseOperationsMixin:
         self,
         *,
         view: Literal["full", "summary"] | None = None,
-        sections: list[Literal["hit_rate", "series", "market_expectations", "outcome_stats", "ask_comparison", "days", "categories", "sports", "tiers", "rarities", "months", "price_bands", "market_types", "total_sides", "streaks", "records", "voids", "seasons", "drop_rates"]] | None = None,
+        sections: list[Literal["hit_rate", "series", "market_expectations", "outcome_stats", "ask_comparison", "days", "categories", "sports", "tiers", "rarities", "rarity_performance", "months", "price_bands", "market_types", "total_sides", "streaks", "records", "voids", "seasons", "drop_rates"]] | None = None,
         season: str | None = None,
         if_none_match: str | None = None,
     ) -> ApiResponse[GetPickOfTheDayStatsResponse] | ApiResponse[NotModifiedResponse]:
@@ -6793,7 +6852,7 @@ class ResponseOperationsMixin:
         Query parameters:
             since: RFC 3339 time, required without cursor. Rows whose settlement.observed_at is at or after it. With cursor, the cursor's position replaces it.
             sports_market_type: Comma-separated provider market types to keep, case-insensitive: moneyline, spreads, totals, a prop type; at most 64. Omitted: moneyline, or with cursor the ...
-            league: Comma-separated leagues to keep, as the rows' league reports them (nba, epl, or pga for PGA Tour golf); at most 32, each starting with a letter and holding no ...
+            league: Comma-separated league tags to keep (nba, epl, pga for PGA Tour golf, cricbbl, honor-of-kings); at most 32 values, each at most 32 letters, digits, hyphens or ...
             condition_id: Comma-separated market condition ids to keep (0x and 64 hex digits, case-insensitive); at most 20. A polyv2 copy of a game is listed when its own condition id ...
             event_slug: Comma-separated event slugs to keep, matched exactly; at most 10. A polyv2 copy has its own slug (polyv2-nba-phi-chi-2026-11-08), and naming it lists the copy. ...
             limit: Page size. Out-of-range values are clamped to 1..100.
@@ -6855,10 +6914,10 @@ class ResponseOperationsMixin:
         then returns ``NotModifiedResponse`` and your cached body is still current.
 
         Query parameters:
-            category: Filter by market category (case-insensitive). A canonical bucket name (e.g. Basketball) matches every provider member that folds into it (NBA, WNBA, NCAAB); a ...
+            category: Filter by market category (case-insensitive). A canonical sport bucket (e.g. Basketball, Football, Racing) matches every provider member that folds into it ...
             status: Filter by market status. A market is closed once Polymarket has closed trading or it has resolved, and active otherwise; all returns both.
             platform: Filter by source platform. Explore is Polymarket-only; polymarket is the only supported value and the parameter is accepted for backward-compatibility but does ...
-            sort: Sort order for the discovery feed. `large_trades` ranks by large-trade activity; `whales` is its deprecated spelling and selects the same order until its ...
+            sort: Sort order for the discovery feed. Every entry is placed by one market, its representative: a standalone entry by its own market, a group by its highest-ranked ...
             cursor: Opaque pagination cursor from the previous response.
             limit: Page size. Out-of-range values are clamped to 1..48.
             q: Keyword search against market titles. At most 64 characters before whitespace trimming.
@@ -6877,6 +6936,7 @@ class ResponseOperationsMixin:
         platform: Literal["polymarket", "all"] | None = None,
         min_grade: Literal["S", "A", "B", "C", "D", "F"] | None = None,
         direction: Literal["YES", "NO"] | None = None,
+        status: Literal["active", "closed", "all"] | None = None,
         condition_id: str | None = None,
         event_slug: str | None = None,
         if_none_match: None = None,
@@ -6893,6 +6953,7 @@ class ResponseOperationsMixin:
         platform: Literal["polymarket", "all"] | None = None,
         min_grade: Literal["S", "A", "B", "C", "D", "F"] | None = None,
         direction: Literal["YES", "NO"] | None = None,
+        status: Literal["active", "closed", "all"] | None = None,
         condition_id: str | None = None,
         event_slug: str | None = None,
         if_none_match: str | None,
@@ -6908,6 +6969,7 @@ class ResponseOperationsMixin:
         platform: Literal["polymarket", "all"] | None = None,
         min_grade: Literal["S", "A", "B", "C", "D", "F"] | None = None,
         direction: Literal["YES", "NO"] | None = None,
+        status: Literal["active", "closed", "all"] | None = None,
         condition_id: str | None = None,
         event_slug: str | None = None,
         if_none_match: str | None = None,
@@ -6932,10 +6994,11 @@ class ResponseOperationsMixin:
             platform: Filter by source platform. all is a request-side no-op.
             min_grade: Minimum latest trader grade included in the flow. Default A means S and A only (#36564, #36883); pass B for S/A/B; unranked traders are excluded.
             direction: Optional post-aggregate flow direction filter.
+            status: Filter by market lifecycle status. active (default; open is accepted as an alias) returns only open, unresolved, un-ended markets; closed returns closed, ...
             condition_id: Only this market's flow: an exact raw provider condition_id. Cannot be combined with event_slug (400). An unknown market returns an empty list.
             event_slug: Only the markets of one game: every market of the game behind this event slug, the moneyline, spreads, totals and props, as GET ...
         """
-        result: ApiResponse[ListSmartMoneyFlowsResponse] | ApiResponse[NotModifiedResponse] = self._call("listSmartMoneyFlows", path_params={}, query={"timeframe": timeframe, "limit": limit, "cursor": cursor, "category": category, "platform": platform, "min_grade": min_grade, "direction": direction, "condition_id": condition_id, "event_slug": event_slug}, if_none_match=if_none_match)
+        result: ApiResponse[ListSmartMoneyFlowsResponse] | ApiResponse[NotModifiedResponse] = self._call("listSmartMoneyFlows", path_params={}, query={"timeframe": timeframe, "limit": limit, "cursor": cursor, "category": category, "platform": platform, "min_grade": min_grade, "direction": direction, "status": status, "condition_id": condition_id, "event_slug": event_slug}, if_none_match=if_none_match)
         return result
 
     @overload
@@ -6949,6 +7012,7 @@ class ResponseOperationsMixin:
         platform: Literal["polymarket", "all"] | None = None,
         min_grade: Literal["S", "A", "B", "C", "D", "F"] | None = None,
         direction: Literal["YES", "NO"] | None = None,
+        status: Literal["active", "closed", "all"] | None = None,
         condition_id: str | None = None,
         event_slug: str | None = None,
         if_none_match: None = None,
@@ -6965,6 +7029,7 @@ class ResponseOperationsMixin:
         platform: Literal["polymarket", "all"] | None = None,
         min_grade: Literal["S", "A", "B", "C", "D", "F"] | None = None,
         direction: Literal["YES", "NO"] | None = None,
+        status: Literal["active", "closed", "all"] | None = None,
         condition_id: str | None = None,
         event_slug: str | None = None,
         if_none_match: str | None,
@@ -6980,6 +7045,7 @@ class ResponseOperationsMixin:
         platform: Literal["polymarket", "all"] | None = None,
         min_grade: Literal["S", "A", "B", "C", "D", "F"] | None = None,
         direction: Literal["YES", "NO"] | None = None,
+        status: Literal["active", "closed", "all"] | None = None,
         condition_id: str | None = None,
         event_slug: str | None = None,
         if_none_match: str | None = None,
@@ -7004,10 +7070,11 @@ class ResponseOperationsMixin:
             platform: Filter by source platform. all is a request-side no-op.
             min_grade: Minimum latest trader grade included in the flow. Default A means S and A only (#36564, #36883); pass B for S/A/B; unranked traders are excluded.
             direction: Optional post-aggregate flow direction filter.
+            status: Filter by market lifecycle status. active (default; open is accepted as an alias) returns only open, unresolved, un-ended markets; closed returns closed, ...
             condition_id: Only this market's flow: an exact raw provider condition_id. Cannot be combined with event_slug (400). An unknown market returns an empty list.
             event_slug: Only the markets of one game: every market of the game behind this event slug, the moneyline, spreads, totals and props, as GET ...
         """
-        result: ApiResponse[ListSmartMoneyFlowsResponse] | ApiResponse[NotModifiedResponse] = self._call("listSharpMoneyFlows", path_params={}, query={"timeframe": timeframe, "limit": limit, "cursor": cursor, "category": category, "platform": platform, "min_grade": min_grade, "direction": direction, "condition_id": condition_id, "event_slug": event_slug}, if_none_match=if_none_match)
+        result: ApiResponse[ListSmartMoneyFlowsResponse] | ApiResponse[NotModifiedResponse] = self._call("listSharpMoneyFlows", path_params={}, query={"timeframe": timeframe, "limit": limit, "cursor": cursor, "category": category, "platform": platform, "min_grade": min_grade, "direction": direction, "status": status, "condition_id": condition_id, "event_slug": event_slug}, if_none_match=if_none_match)
         return result
 
     def get_coverage(
@@ -7581,7 +7648,8 @@ class ResponseOperationsMixin:
 
         One market's stored market_price_moved detections, newest episode first, with the same
         items, filters and paging as GET /api/v1/price-moves?condition_id=. A market with no
-        stored move returns an empty page. Every plan with an API key. Cost is 1.
+        stored move returns an empty page. Pro and Max; a Free account's key answers 402
+        subscription_required. Cost is 1.
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
@@ -7668,7 +7736,7 @@ class ResponseOperationsMixin:
         then returns ``NotModifiedResponse`` and your cached body is still current.
 
         Query parameters:
-            league: One league prefix, lowercase, as the event slug starts: nba, nfl, epl, cs2. Name at most one of league, event_slug and condition_id.
+            league: One league tag, lowercase (at most 32 letters, digits, hyphens or underscores, starting with a letter), such as nba, nfl, epl, cs2, cricbbl or honor-of-kings. ...
             event_slug: One Polymarket event (game): the moves of each of its markets. An event outside sports and esports returns 404 market_out_of_scope.
             condition_id: One market's moves, as GET /api/v1/market/{condition_id}/price-moves returns them. Accepts the raw condition_id or the mkt_-prefixed market.id.
             min_move_cents: Least whole-cent level the move reached (level_cents). The detector stores moves of 2 cents or more, so 1 and 2 both return every move.
@@ -7830,6 +7898,54 @@ class ResponseOperationsMixin:
         then returns ``NotModifiedResponse`` and your cached body is still current.
         """
         result: ApiResponse[GetSuspiciousTradeResponse] | ApiResponse[NotModifiedResponse] = self._call("getSuspiciousTrade", path_params={"id": id}, query={}, if_none_match=if_none_match)
+        return result
+
+    @overload
+    def list_futures(
+        self,
+        *,
+        sport: str | None = None,
+        limit: int | None = None,
+        cursor: str | None = None,
+        if_none_match: None = None,
+    ) -> ApiResponse[ListFuturesResponse]: ...
+
+    @overload
+    def list_futures(
+        self,
+        *,
+        sport: str | None = None,
+        limit: int | None = None,
+        cursor: str | None = None,
+        if_none_match: str | None,
+    ) -> ApiResponse[ListFuturesResponse] | ApiResponse[NotModifiedResponse]: ...
+
+    def list_futures(
+        self,
+        *,
+        sport: str | None = None,
+        limit: int | None = None,
+        cursor: str | None = None,
+        if_none_match: str | None = None,
+    ) -> ApiResponse[ListFuturesResponse] | ApiResponse[NotModifiedResponse]:
+        """List live futures.
+
+        ``GET /api/v1/futures`` (operationId ``listFutures``).
+
+        Live sports futures events: the open sports markets with no kickoff and no market type.
+        Most are season and tournament winners, awards and league outrights; the rest are
+        season-long props Polymarket files under a sport, such as a halftime show or a player's
+        next team, and no field tells the two ...
+
+        Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
+        then returns ``NotModifiedResponse`` and your cached body is still current.
+
+        Query parameters:
+            sport: Keep events whose sport bucket or provider category matches, case-insensitive, with - and _ read as a space: Basketball, NBA, Soccer, formula-1. A value that ...
+            limit: Page size. Out-of-range values are clamped to 1..100.
+            cursor: Opaque ftr_v1_ cursor from next_cursor: the last row's end_date and event_slug. Send the same sport with it. A cursor this endpoint did not issue returns 400 ...
+        """
+        result: ApiResponse[ListFuturesResponse] | ApiResponse[NotModifiedResponse] = self._call("listFutures", path_params={}, query={"sport": sport, "limit": limit, "cursor": cursor}, if_none_match=if_none_match)
         return result
 
     @overload
@@ -8529,7 +8645,7 @@ class ResponseOperationsMixin:
         unknown method, or a notification method ...
 
         Query parameters:
-            toolsets: Shorten the tools/list answer to the named toolsets, separated by commas: core (16 tools: account, leaderboard, one trader, games, market search, the day's ...
+            toolsets: Choose which tools tools/list returns, separated by commas: core (default: account, leaderboard, one trader, games, market search, the day's picks, large and ...
         """
         result: ApiResponse[CreateMcpJsonRpcResponseResponse] = self._call("createMcpJsonRpcResponse", path_params={}, query={"toolsets": toolsets}, body=body)
         return result
@@ -8551,7 +8667,7 @@ class ResponseOperationsMixin:
 
         Query parameters:
             granularity: Required. Report granularity selector.
-            period: Required. Period token for the granularity. daily: UTC date YYYY-MM-DD. weekly: ISO week YYYY-WW for a durable canonical snapshot, or a from,to YYYY-MM-DD pair for an ...
+            period: Required. Period token for the granularity. daily: UTC date YYYY-MM-DD. weekly: ISO week YYYY-Www or YYYY-WW (for example, 2026-W50 or 2026-50) for a durable canonical ...
         """
         result: ApiResponse[GetReportsResponse] = self._call("getReports", path_params={}, query={"granularity": granularity, "period": period})
         return result
@@ -8586,15 +8702,15 @@ class ResponseOperationsMixin:
 
         ``GET /api/v1/reports/weekly`` (operationId ``getWeeklyReportSnapshot``).
 
-        Returns a weekly whale-activity report snapshot. Pass an ISO YYYY-WW token for a durable
-        canonical snapshot, or an exact from/to UTC range of at most 31 inclusive days for an
-        ephemeral response. The response identifies closed ranges as final and current ranges as
-        rolling.
+        Returns a weekly whale-activity report snapshot. Pass an ISO YYYY-Www or YYYY-WW token
+        (for example, 2026-W50 or 2026-50) for a durable canonical snapshot, or an exact from/to
+        UTC range of at most 31 inclusive days for an ephemeral response. The response
+        identifies closed ranges as final and ...
 
         Query parameters:
             from_: UTC source-range start in YYYY-MM-DD format; required with to. Together with to, selects an exact ephemeral range of at most 31 inclusive UTC days. A start ...
             to: UTC source-range end in YYYY-MM-DD format; required with from. Together with from, selects an exact ephemeral range of at most 31 inclusive UTC days. An end ...
-            week: ISO week selector in YYYY-WW format; alternative to from/to. Selects a durable canonical snapshot. A week that ends before 2024-03-01, the first day report ...
+            week: ISO week selector in YYYY-Www or YYYY-WW format (for example, 2026-W50 or 2026-50); alternative to from/to. Selects a durable canonical snapshot. A week that ...
         """
         result: ApiResponse[GetReportsResponse] = self._call("getWeeklyReportSnapshot", path_params={}, query={"from": from_, "to": to, "week": week})
         return result
@@ -8806,9 +8922,9 @@ class ResponseOperationsMixin:
         ``GET /api/v1/me`` (operationId ``getAccountIdentity``).
 
         Returns caller-owned account and credential IDs, credential validity, paid-data
-        entitlement, the plan (pro or max, null while paid access is lapsed) and approved
-        scopes. Read GET /api/v1/usage for the plan's per-minute rate limit and monthly quota
-        (#37127). Null scopes mean full legacy ...
+        entitlement (active, payment_overdue, lapsed or never_subscribed, with the recovery
+        action), the plan (pro or max, null without paid access) and approved scopes. Read GET
+        /api/v1/usage for the plan's per-minute rate ...
         """
         result: ApiResponse[AccountIdentity] = self._call("getAccountIdentity", path_params={}, query={})
         return result
@@ -8971,7 +9087,7 @@ class ResponseOperationsMixin:
             sample: Required. edge: the markets behind the row's edge (won X% of N markets, settled markets of every size where the side and price are known). record: the markets behind its ...
             within: scope: the league or esports title the row names; the default when it names one. category: the whole sport, the default otherwise. scope on a row that names ...
             limit: Markets per page, 1 to 200, default 50. An integer outside that range is clamped into it, and X-Effective-Query reports the limit applied; a value that is not ...
-            cursor: The next_cursor of the previous page: the markets after it, newest first. A value this list did not return in that form returns 400 bad_request with ...
+            cursor: The next_cursor of the previous page: continues the scan ordered by last_trade_at descending (newest trade first; settled_at can be later). A page can hold ...
         """
         result: ApiResponse[GetPickOfTheDayWalletMarketsResponse] | ApiResponse[NotModifiedResponse] = self._call("getPickOfTheDayWalletMarkets", path_params={"pick_id": pick_id, "address": address}, query={"sample": sample, "within": within, "limit": limit, "cursor": cursor}, if_none_match=if_none_match)
         return result
@@ -9287,9 +9403,9 @@ class AsyncOperationsMixin:
         ``GET /api/v1`` (operationId ``getApiDiscovery``).
 
         Unauthenticated API-origin discovery document pointing agents to the canonical API base
-        URL, full docs, web-origin OpenAPI spec, health check, and the COMPLETE index of
-        authenticated data routes. data.authenticated_routes is the whole authenticated route
-        surface, not a sample: it carries every ...
+        URL, full docs, web-origin OpenAPI spec, health check, and the COMPLETE index of active
+        authenticated data routes. data.authenticated_routes is the active authenticated route
+        surface, not a sample: it omits ...
         """
         result: GetApiDiscoveryResponse = await self._call("getApiDiscovery", path_params={}, query={})
         return result
@@ -9533,7 +9649,7 @@ class AsyncOperationsMixin:
         Query parameters:
             from_: Inclusive RFC3339 lower bound on the trade time. Defaults to 90 days before to.
             to: Exclusive RFC3339 upper bound on the trade time. Defaults to now; must be after from, and at most 366 days after it.
-            min_size: Minimum trade size in USD. The capture floor was 3,000 USD before 2026-07-06 and 10,000 USD from then (1,000 USD in earnings markets), so 10000 gives one size ...
+            min_size: Minimum trade size in USD. Defaults to 10000, matching the 10,000 USD capture floor from 2026-07-06 onward (giving one size rule across the whole archive). The ...
             category: Filter by market category (case-insensitive). A canonical bucket name (e.g. Basketball) matches every provider member that folds into it (NBA, WNBA, NCAAB); a ...
         """
         result: GetTraderClvResponse | NotModifiedResponse = await self._call("getTraderClv", path_params={"address": address}, query={"from": from_, "to": to, "min_size": min_size, "category": category}, if_none_match=if_none_match)
@@ -9580,7 +9696,7 @@ class AsyncOperationsMixin:
 
         ``GET /api/v1/trader/{address}/copy-test`` (operationId ``getTraderCopyTest``).
 
-        Replays one wallet's Polymarket sports and esports large buys (5,000 USD+, side = 0)
+        Replays one wallet's Polymarket sports and esports large buys (10,000 USD+, side = 0)
         against the live top-of-book asks recorded 60 and 300 seconds after each fill in
         large_trade_follow_quotes, net of the market's taker fee (fee_rate * p * (1 - p) per
         share). Prospective from coverage_from ...
@@ -9951,7 +10067,7 @@ class AsyncOperationsMixin:
             protocol_version: v1 keeps the props that trade on Polymarket's CTF exchanges, v2 the ones on Protocol V2 (ExchangeV3), each row's protocol_version. Omitted keeps both. Judged ...
             limit: Page size. Out-of-range values are clamped to 1..200.
             cursor: Opaque prp_v1_ cursor from next_cursor, sent with the same filters. A cursor this endpoint did not issue returns 400 with error.param=cursor.
-            expand: quotes adds each outcome's cached quote, as on GET /api/v1/games/{event_slug}/markets; it adds 1 to the cost, on every plan. Repeatable: quotes.
+            expand: quotes adds each outcome's cached quote, as on GET /api/v1/games/{event_slug}/markets; it adds 1 to the cost. Repeatable: quotes.
         """
         result: ListPropsResponse | NotModifiedResponse = await self._call("listProps", path_params={}, query={"league": league, "starts_after": starts_after, "starts_before": starts_before, "player": player, "stat": stat, "status": status, "max_spread_c": max_spread_c, "min_book_usd_within_2c": min_book_usd_within_2c, "protocol_version": protocol_version, "limit": limit, "cursor": cursor, "expand": expand}, if_none_match=if_none_match)
         return result
@@ -10237,7 +10353,7 @@ class AsyncOperationsMixin:
         Query parameters:
             limit: Maximum number of recent large trades to return. Out-of-range values are clamped to 1..100.
             cursor: Pagination cursor from previous response's next_cursor.
-            min_size: Minimum trade size in USD.
+            min_size: Minimum trade size in USD. From 2026-07-06 every stored trade is 10,000 USD or more and priced below 0.97 (the response's coverage object), so the default of ...
             category: Filter by market category (case-insensitive). A canonical bucket name (e.g. Basketball) matches every provider member that folds into it (NBA, WNBA, NCAAB); a ...
             min_grade: Minimum trader grade now (trader.grade), the wallet's grade when this page is read, not when the trade filled. A wallet re-graded after a trade enters or ...
             min_grade_at_trade: Minimum grade the trader held when the trade filled (trader.grade_at_trade). Only rows whose trader.grade_at_trade_status is graded can match, so a trade ...
@@ -10325,7 +10441,7 @@ class AsyncOperationsMixin:
         Query parameters:
             limit: Maximum number of recent large trades to return. Out-of-range values are clamped to 1..100.
             cursor: Pagination cursor from previous response's next_cursor.
-            min_size: Minimum trade size in USD.
+            min_size: Minimum trade size in USD. From 2026-07-06 every stored trade is 10,000 USD or more and priced below 0.97 (the response's coverage object), so the default of ...
             category: Filter by market category (case-insensitive). A canonical bucket name (e.g. Basketball) matches every provider member that folds into it (NBA, WNBA, NCAAB); a ...
             min_grade: Minimum trader grade now (trader.grade), the wallet's grade when this page is read, not when the trade filled. A wallet re-graded after a trade enters or ...
             min_grade_at_trade: Minimum grade the trader held when the trade filled (trader.grade_at_trade). Only rows whose trader.grade_at_trade_status is graded can match, so a trade ...
@@ -10422,7 +10538,7 @@ class AsyncOperationsMixin:
         Query parameters:
             limit: Maximum number of historical large trades to return. Out-of-range values are clamped to 1..100.
             cursor: Pagination cursor from previous response's next_cursor. Prefix: wth_. URL-encode when replaying as a query parameter.
-            min_size: Minimum trade size in USD. The capture floor was 3,000 USD before 2026-07-06 and 10,000 USD from then (1,000 USD in earnings markets), so 10000 gives one size ...
+            min_size: Minimum trade size in USD. The capture floor was 3,000 USD before 2026-07-06 and 10,000 USD from then (the response's coverage object), so the default of 5000 ...
             condition_id: Exact raw provider condition_id. Unknown markets return an empty list.
             trader: Trader wallet address, timestamp-suffixed wallet alias, username, or trd_-prefixed trader ID, resolved against the traders table. Unknown traders return an ...
             category: Filter by market category (case-insensitive). A canonical bucket name (e.g. Basketball) matches every provider member that folds into it (NBA, WNBA, NCAAB); a ...
@@ -10522,7 +10638,7 @@ class AsyncOperationsMixin:
         Query parameters:
             limit: Maximum number of historical large trades to return. Out-of-range values are clamped to 1..100.
             cursor: Pagination cursor from previous response's next_cursor. Prefix: wth_. URL-encode when replaying as a query parameter.
-            min_size: Minimum trade size in USD.
+            min_size: Minimum trade size in USD. The capture floor was 3,000 USD before 2026-07-06 and 10,000 USD from then (the response's coverage object), so the default of 5000 ...
             condition_id: Exact raw provider condition_id. Unknown markets return an empty list.
             trader: Trader wallet address, timestamp-suffixed wallet alias, or username resolved against the traders table. Unknown traders return an empty list.
             category: Filter by market category (case-insensitive). A canonical bucket name (e.g. Basketball) matches every provider member that folds into it (NBA, WNBA, NCAAB); a ...
@@ -10818,7 +10934,7 @@ class AsyncOperationsMixin:
         Returns entitled published picks for the current product day, or for the past product
         day named by `date`. Pro includes five selections in total: the designated free
         selection and the first four non-free selections in publication order. Max opens every
-        available selection, up to twenty-five. New ...
+        available selection, up to twenty-five. A day ...
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
@@ -10908,7 +11024,7 @@ class AsyncOperationsMixin:
         self,
         *,
         view: Literal["full", "summary"] | None = None,
-        sections: list[Literal["hit_rate", "series", "market_expectations", "outcome_stats", "ask_comparison", "days", "categories", "sports", "tiers", "rarities", "months", "price_bands", "market_types", "total_sides", "streaks", "records", "voids", "seasons", "drop_rates"]] | None = None,
+        sections: list[Literal["hit_rate", "series", "market_expectations", "outcome_stats", "ask_comparison", "days", "categories", "sports", "tiers", "rarities", "rarity_performance", "months", "price_bands", "market_types", "total_sides", "streaks", "records", "voids", "seasons", "drop_rates"]] | None = None,
         season: str | None = None,
         if_none_match: None = None,
     ) -> GetPickOfTheDayStatsResponse: ...
@@ -10918,7 +11034,7 @@ class AsyncOperationsMixin:
         self,
         *,
         view: Literal["full", "summary"] | None = None,
-        sections: list[Literal["hit_rate", "series", "market_expectations", "outcome_stats", "ask_comparison", "days", "categories", "sports", "tiers", "rarities", "months", "price_bands", "market_types", "total_sides", "streaks", "records", "voids", "seasons", "drop_rates"]] | None = None,
+        sections: list[Literal["hit_rate", "series", "market_expectations", "outcome_stats", "ask_comparison", "days", "categories", "sports", "tiers", "rarities", "rarity_performance", "months", "price_bands", "market_types", "total_sides", "streaks", "records", "voids", "seasons", "drop_rates"]] | None = None,
         season: str | None = None,
         if_none_match: str | None,
     ) -> GetPickOfTheDayStatsResponse | NotModifiedResponse: ...
@@ -10927,7 +11043,7 @@ class AsyncOperationsMixin:
         self,
         *,
         view: Literal["full", "summary"] | None = None,
-        sections: list[Literal["hit_rate", "series", "market_expectations", "outcome_stats", "ask_comparison", "days", "categories", "sports", "tiers", "rarities", "months", "price_bands", "market_types", "total_sides", "streaks", "records", "voids", "seasons", "drop_rates"]] | None = None,
+        sections: list[Literal["hit_rate", "series", "market_expectations", "outcome_stats", "ask_comparison", "days", "categories", "sports", "tiers", "rarities", "rarity_performance", "months", "price_bands", "market_types", "total_sides", "streaks", "records", "voids", "seasons", "drop_rates"]] | None = None,
         season: str | None = None,
         if_none_match: str | None = None,
     ) -> GetPickOfTheDayStatsResponse | NotModifiedResponse:
@@ -11301,7 +11417,7 @@ class AsyncOperationsMixin:
         Query parameters:
             since: RFC 3339 time, required without cursor. Rows whose settlement.observed_at is at or after it. With cursor, the cursor's position replaces it.
             sports_market_type: Comma-separated provider market types to keep, case-insensitive: moneyline, spreads, totals, a prop type; at most 64. Omitted: moneyline, or with cursor the ...
-            league: Comma-separated leagues to keep, as the rows' league reports them (nba, epl, or pga for PGA Tour golf); at most 32, each starting with a letter and holding no ...
+            league: Comma-separated league tags to keep (nba, epl, pga for PGA Tour golf, cricbbl, honor-of-kings); at most 32 values, each at most 32 letters, digits, hyphens or ...
             condition_id: Comma-separated market condition ids to keep (0x and 64 hex digits, case-insensitive); at most 20. A polyv2 copy of a game is listed when its own condition id ...
             event_slug: Comma-separated event slugs to keep, matched exactly; at most 10. A polyv2 copy has its own slug (polyv2-nba-phi-chi-2026-11-08), and naming it lists the copy. ...
             limit: Page size. Out-of-range values are clamped to 1..100.
@@ -11363,10 +11479,10 @@ class AsyncOperationsMixin:
         then returns ``NotModifiedResponse`` and your cached body is still current.
 
         Query parameters:
-            category: Filter by market category (case-insensitive). A canonical bucket name (e.g. Basketball) matches every provider member that folds into it (NBA, WNBA, NCAAB); a ...
+            category: Filter by market category (case-insensitive). A canonical sport bucket (e.g. Basketball, Football, Racing) matches every provider member that folds into it ...
             status: Filter by market status. A market is closed once Polymarket has closed trading or it has resolved, and active otherwise; all returns both.
             platform: Filter by source platform. Explore is Polymarket-only; polymarket is the only supported value and the parameter is accepted for backward-compatibility but does ...
-            sort: Sort order for the discovery feed. `large_trades` ranks by large-trade activity; `whales` is its deprecated spelling and selects the same order until its ...
+            sort: Sort order for the discovery feed. Every entry is placed by one market, its representative: a standalone entry by its own market, a group by its highest-ranked ...
             cursor: Opaque pagination cursor from the previous response.
             limit: Page size. Out-of-range values are clamped to 1..48.
             q: Keyword search against market titles. At most 64 characters before whitespace trimming.
@@ -11385,6 +11501,7 @@ class AsyncOperationsMixin:
         platform: Literal["polymarket", "all"] | None = None,
         min_grade: Literal["S", "A", "B", "C", "D", "F"] | None = None,
         direction: Literal["YES", "NO"] | None = None,
+        status: Literal["active", "closed", "all"] | None = None,
         condition_id: str | None = None,
         event_slug: str | None = None,
         if_none_match: None = None,
@@ -11401,6 +11518,7 @@ class AsyncOperationsMixin:
         platform: Literal["polymarket", "all"] | None = None,
         min_grade: Literal["S", "A", "B", "C", "D", "F"] | None = None,
         direction: Literal["YES", "NO"] | None = None,
+        status: Literal["active", "closed", "all"] | None = None,
         condition_id: str | None = None,
         event_slug: str | None = None,
         if_none_match: str | None,
@@ -11416,6 +11534,7 @@ class AsyncOperationsMixin:
         platform: Literal["polymarket", "all"] | None = None,
         min_grade: Literal["S", "A", "B", "C", "D", "F"] | None = None,
         direction: Literal["YES", "NO"] | None = None,
+        status: Literal["active", "closed", "all"] | None = None,
         condition_id: str | None = None,
         event_slug: str | None = None,
         if_none_match: str | None = None,
@@ -11440,10 +11559,11 @@ class AsyncOperationsMixin:
             platform: Filter by source platform. all is a request-side no-op.
             min_grade: Minimum latest trader grade included in the flow. Default A means S and A only (#36564, #36883); pass B for S/A/B; unranked traders are excluded.
             direction: Optional post-aggregate flow direction filter.
+            status: Filter by market lifecycle status. active (default; open is accepted as an alias) returns only open, unresolved, un-ended markets; closed returns closed, ...
             condition_id: Only this market's flow: an exact raw provider condition_id. Cannot be combined with event_slug (400). An unknown market returns an empty list.
             event_slug: Only the markets of one game: every market of the game behind this event slug, the moneyline, spreads, totals and props, as GET ...
         """
-        result: ListSmartMoneyFlowsResponse | NotModifiedResponse = await self._call("listSmartMoneyFlows", path_params={}, query={"timeframe": timeframe, "limit": limit, "cursor": cursor, "category": category, "platform": platform, "min_grade": min_grade, "direction": direction, "condition_id": condition_id, "event_slug": event_slug}, if_none_match=if_none_match)
+        result: ListSmartMoneyFlowsResponse | NotModifiedResponse = await self._call("listSmartMoneyFlows", path_params={}, query={"timeframe": timeframe, "limit": limit, "cursor": cursor, "category": category, "platform": platform, "min_grade": min_grade, "direction": direction, "status": status, "condition_id": condition_id, "event_slug": event_slug}, if_none_match=if_none_match)
         return result
 
     @overload
@@ -11457,6 +11577,7 @@ class AsyncOperationsMixin:
         platform: Literal["polymarket", "all"] | None = None,
         min_grade: Literal["S", "A", "B", "C", "D", "F"] | None = None,
         direction: Literal["YES", "NO"] | None = None,
+        status: Literal["active", "closed", "all"] | None = None,
         condition_id: str | None = None,
         event_slug: str | None = None,
         if_none_match: None = None,
@@ -11473,6 +11594,7 @@ class AsyncOperationsMixin:
         platform: Literal["polymarket", "all"] | None = None,
         min_grade: Literal["S", "A", "B", "C", "D", "F"] | None = None,
         direction: Literal["YES", "NO"] | None = None,
+        status: Literal["active", "closed", "all"] | None = None,
         condition_id: str | None = None,
         event_slug: str | None = None,
         if_none_match: str | None,
@@ -11488,6 +11610,7 @@ class AsyncOperationsMixin:
         platform: Literal["polymarket", "all"] | None = None,
         min_grade: Literal["S", "A", "B", "C", "D", "F"] | None = None,
         direction: Literal["YES", "NO"] | None = None,
+        status: Literal["active", "closed", "all"] | None = None,
         condition_id: str | None = None,
         event_slug: str | None = None,
         if_none_match: str | None = None,
@@ -11512,10 +11635,11 @@ class AsyncOperationsMixin:
             platform: Filter by source platform. all is a request-side no-op.
             min_grade: Minimum latest trader grade included in the flow. Default A means S and A only (#36564, #36883); pass B for S/A/B; unranked traders are excluded.
             direction: Optional post-aggregate flow direction filter.
+            status: Filter by market lifecycle status. active (default; open is accepted as an alias) returns only open, unresolved, un-ended markets; closed returns closed, ...
             condition_id: Only this market's flow: an exact raw provider condition_id. Cannot be combined with event_slug (400). An unknown market returns an empty list.
             event_slug: Only the markets of one game: every market of the game behind this event slug, the moneyline, spreads, totals and props, as GET ...
         """
-        result: ListSmartMoneyFlowsResponse | NotModifiedResponse = await self._call("listSharpMoneyFlows", path_params={}, query={"timeframe": timeframe, "limit": limit, "cursor": cursor, "category": category, "platform": platform, "min_grade": min_grade, "direction": direction, "condition_id": condition_id, "event_slug": event_slug}, if_none_match=if_none_match)
+        result: ListSmartMoneyFlowsResponse | NotModifiedResponse = await self._call("listSharpMoneyFlows", path_params={}, query={"timeframe": timeframe, "limit": limit, "cursor": cursor, "category": category, "platform": platform, "min_grade": min_grade, "direction": direction, "status": status, "condition_id": condition_id, "event_slug": event_slug}, if_none_match=if_none_match)
         return result
 
     async def get_coverage(
@@ -12089,7 +12213,8 @@ class AsyncOperationsMixin:
 
         One market's stored market_price_moved detections, newest episode first, with the same
         items, filters and paging as GET /api/v1/price-moves?condition_id=. A market with no
-        stored move returns an empty page. Every plan with an API key. Cost is 1.
+        stored move returns an empty page. Pro and Max; a Free account's key answers 402
+        subscription_required. Cost is 1.
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
@@ -12176,7 +12301,7 @@ class AsyncOperationsMixin:
         then returns ``NotModifiedResponse`` and your cached body is still current.
 
         Query parameters:
-            league: One league prefix, lowercase, as the event slug starts: nba, nfl, epl, cs2. Name at most one of league, event_slug and condition_id.
+            league: One league tag, lowercase (at most 32 letters, digits, hyphens or underscores, starting with a letter), such as nba, nfl, epl, cs2, cricbbl or honor-of-kings. ...
             event_slug: One Polymarket event (game): the moves of each of its markets. An event outside sports and esports returns 404 market_out_of_scope.
             condition_id: One market's moves, as GET /api/v1/market/{condition_id}/price-moves returns them. Accepts the raw condition_id or the mkt_-prefixed market.id.
             min_move_cents: Least whole-cent level the move reached (level_cents). The detector stores moves of 2 cents or more, so 1 and 2 both return every move.
@@ -12338,6 +12463,54 @@ class AsyncOperationsMixin:
         then returns ``NotModifiedResponse`` and your cached body is still current.
         """
         result: GetSuspiciousTradeResponse | NotModifiedResponse = await self._call("getSuspiciousTrade", path_params={"id": id}, query={}, if_none_match=if_none_match)
+        return result
+
+    @overload
+    async def list_futures(
+        self,
+        *,
+        sport: str | None = None,
+        limit: int | None = None,
+        cursor: str | None = None,
+        if_none_match: None = None,
+    ) -> ListFuturesResponse: ...
+
+    @overload
+    async def list_futures(
+        self,
+        *,
+        sport: str | None = None,
+        limit: int | None = None,
+        cursor: str | None = None,
+        if_none_match: str | None,
+    ) -> ListFuturesResponse | NotModifiedResponse: ...
+
+    async def list_futures(
+        self,
+        *,
+        sport: str | None = None,
+        limit: int | None = None,
+        cursor: str | None = None,
+        if_none_match: str | None = None,
+    ) -> ListFuturesResponse | NotModifiedResponse:
+        """List live futures.
+
+        ``GET /api/v1/futures`` (operationId ``listFutures``).
+
+        Live sports futures events: the open sports markets with no kickoff and no market type.
+        Most are season and tournament winners, awards and league outrights; the rest are
+        season-long props Polymarket files under a sport, such as a halftime show or a player's
+        next team, and no field tells the two ...
+
+        Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
+        then returns ``NotModifiedResponse`` and your cached body is still current.
+
+        Query parameters:
+            sport: Keep events whose sport bucket or provider category matches, case-insensitive, with - and _ read as a space: Basketball, NBA, Soccer, formula-1. A value that ...
+            limit: Page size. Out-of-range values are clamped to 1..100.
+            cursor: Opaque ftr_v1_ cursor from next_cursor: the last row's end_date and event_slug. Send the same sport with it. A cursor this endpoint did not issue returns 400 ...
+        """
+        result: ListFuturesResponse | NotModifiedResponse = await self._call("listFutures", path_params={}, query={"sport": sport, "limit": limit, "cursor": cursor}, if_none_match=if_none_match)
         return result
 
     @overload
@@ -13037,7 +13210,7 @@ class AsyncOperationsMixin:
         unknown method, or a notification method ...
 
         Query parameters:
-            toolsets: Shorten the tools/list answer to the named toolsets, separated by commas: core (16 tools: account, leaderboard, one trader, games, market search, the day's ...
+            toolsets: Choose which tools tools/list returns, separated by commas: core (default: account, leaderboard, one trader, games, market search, the day's picks, large and ...
         """
         result: CreateMcpJsonRpcResponseResponse = await self._call("createMcpJsonRpcResponse", path_params={}, query={"toolsets": toolsets}, body=body)
         return result
@@ -13059,7 +13232,7 @@ class AsyncOperationsMixin:
 
         Query parameters:
             granularity: Required. Report granularity selector.
-            period: Required. Period token for the granularity. daily: UTC date YYYY-MM-DD. weekly: ISO week YYYY-WW for a durable canonical snapshot, or a from,to YYYY-MM-DD pair for an ...
+            period: Required. Period token for the granularity. daily: UTC date YYYY-MM-DD. weekly: ISO week YYYY-Www or YYYY-WW (for example, 2026-W50 or 2026-50) for a durable canonical ...
         """
         result: GetReportsResponse = await self._call("getReports", path_params={}, query={"granularity": granularity, "period": period})
         return result
@@ -13094,15 +13267,15 @@ class AsyncOperationsMixin:
 
         ``GET /api/v1/reports/weekly`` (operationId ``getWeeklyReportSnapshot``).
 
-        Returns a weekly whale-activity report snapshot. Pass an ISO YYYY-WW token for a durable
-        canonical snapshot, or an exact from/to UTC range of at most 31 inclusive days for an
-        ephemeral response. The response identifies closed ranges as final and current ranges as
-        rolling.
+        Returns a weekly whale-activity report snapshot. Pass an ISO YYYY-Www or YYYY-WW token
+        (for example, 2026-W50 or 2026-50) for a durable canonical snapshot, or an exact from/to
+        UTC range of at most 31 inclusive days for an ephemeral response. The response
+        identifies closed ranges as final and ...
 
         Query parameters:
             from_: UTC source-range start in YYYY-MM-DD format; required with to. Together with to, selects an exact ephemeral range of at most 31 inclusive UTC days. A start ...
             to: UTC source-range end in YYYY-MM-DD format; required with from. Together with from, selects an exact ephemeral range of at most 31 inclusive UTC days. An end ...
-            week: ISO week selector in YYYY-WW format; alternative to from/to. Selects a durable canonical snapshot. A week that ends before 2024-03-01, the first day report ...
+            week: ISO week selector in YYYY-Www or YYYY-WW format (for example, 2026-W50 or 2026-50); alternative to from/to. Selects a durable canonical snapshot. A week that ...
         """
         result: GetReportsResponse = await self._call("getWeeklyReportSnapshot", path_params={}, query={"from": from_, "to": to, "week": week})
         return result
@@ -13314,9 +13487,9 @@ class AsyncOperationsMixin:
         ``GET /api/v1/me`` (operationId ``getAccountIdentity``).
 
         Returns caller-owned account and credential IDs, credential validity, paid-data
-        entitlement, the plan (pro or max, null while paid access is lapsed) and approved
-        scopes. Read GET /api/v1/usage for the plan's per-minute rate limit and monthly quota
-        (#37127). Null scopes mean full legacy ...
+        entitlement (active, payment_overdue, lapsed or never_subscribed, with the recovery
+        action), the plan (pro or max, null without paid access) and approved scopes. Read GET
+        /api/v1/usage for the plan's per-minute rate ...
         """
         result: AccountIdentity = await self._call("getAccountIdentity", path_params={}, query={})
         return result
@@ -13479,7 +13652,7 @@ class AsyncOperationsMixin:
             sample: Required. edge: the markets behind the row's edge (won X% of N markets, settled markets of every size where the side and price are known). record: the markets behind its ...
             within: scope: the league or esports title the row names; the default when it names one. category: the whole sport, the default otherwise. scope on a row that names ...
             limit: Markets per page, 1 to 200, default 50. An integer outside that range is clamped into it, and X-Effective-Query reports the limit applied; a value that is not ...
-            cursor: The next_cursor of the previous page: the markets after it, newest first. A value this list did not return in that form returns 400 bad_request with ...
+            cursor: The next_cursor of the previous page: continues the scan ordered by last_trade_at descending (newest trade first; settled_at can be later). A page can hold ...
         """
         result: GetPickOfTheDayWalletMarketsResponse | NotModifiedResponse = await self._call("getPickOfTheDayWalletMarkets", path_params={"pick_id": pick_id, "address": address}, query={"sample": sample, "within": within, "limit": limit, "cursor": cursor}, if_none_match=if_none_match)
         return result
@@ -13794,9 +13967,9 @@ class AsyncResponseOperationsMixin:
         ``GET /api/v1`` (operationId ``getApiDiscovery``).
 
         Unauthenticated API-origin discovery document pointing agents to the canonical API base
-        URL, full docs, web-origin OpenAPI spec, health check, and the COMPLETE index of
-        authenticated data routes. data.authenticated_routes is the whole authenticated route
-        surface, not a sample: it carries every ...
+        URL, full docs, web-origin OpenAPI spec, health check, and the COMPLETE index of active
+        authenticated data routes. data.authenticated_routes is the active authenticated route
+        surface, not a sample: it omits ...
         """
         result: ApiResponse[GetApiDiscoveryResponse] = await self._call("getApiDiscovery", path_params={}, query={})
         return result
@@ -14040,7 +14213,7 @@ class AsyncResponseOperationsMixin:
         Query parameters:
             from_: Inclusive RFC3339 lower bound on the trade time. Defaults to 90 days before to.
             to: Exclusive RFC3339 upper bound on the trade time. Defaults to now; must be after from, and at most 366 days after it.
-            min_size: Minimum trade size in USD. The capture floor was 3,000 USD before 2026-07-06 and 10,000 USD from then (1,000 USD in earnings markets), so 10000 gives one size ...
+            min_size: Minimum trade size in USD. Defaults to 10000, matching the 10,000 USD capture floor from 2026-07-06 onward (giving one size rule across the whole archive). The ...
             category: Filter by market category (case-insensitive). A canonical bucket name (e.g. Basketball) matches every provider member that folds into it (NBA, WNBA, NCAAB); a ...
         """
         result: ApiResponse[GetTraderClvResponse] | ApiResponse[NotModifiedResponse] = await self._call("getTraderClv", path_params={"address": address}, query={"from": from_, "to": to, "min_size": min_size, "category": category}, if_none_match=if_none_match)
@@ -14087,7 +14260,7 @@ class AsyncResponseOperationsMixin:
 
         ``GET /api/v1/trader/{address}/copy-test`` (operationId ``getTraderCopyTest``).
 
-        Replays one wallet's Polymarket sports and esports large buys (5,000 USD+, side = 0)
+        Replays one wallet's Polymarket sports and esports large buys (10,000 USD+, side = 0)
         against the live top-of-book asks recorded 60 and 300 seconds after each fill in
         large_trade_follow_quotes, net of the market's taker fee (fee_rate * p * (1 - p) per
         share). Prospective from coverage_from ...
@@ -14458,7 +14631,7 @@ class AsyncResponseOperationsMixin:
             protocol_version: v1 keeps the props that trade on Polymarket's CTF exchanges, v2 the ones on Protocol V2 (ExchangeV3), each row's protocol_version. Omitted keeps both. Judged ...
             limit: Page size. Out-of-range values are clamped to 1..200.
             cursor: Opaque prp_v1_ cursor from next_cursor, sent with the same filters. A cursor this endpoint did not issue returns 400 with error.param=cursor.
-            expand: quotes adds each outcome's cached quote, as on GET /api/v1/games/{event_slug}/markets; it adds 1 to the cost, on every plan. Repeatable: quotes.
+            expand: quotes adds each outcome's cached quote, as on GET /api/v1/games/{event_slug}/markets; it adds 1 to the cost. Repeatable: quotes.
         """
         result: ApiResponse[ListPropsResponse] | ApiResponse[NotModifiedResponse] = await self._call("listProps", path_params={}, query={"league": league, "starts_after": starts_after, "starts_before": starts_before, "player": player, "stat": stat, "status": status, "max_spread_c": max_spread_c, "min_book_usd_within_2c": min_book_usd_within_2c, "protocol_version": protocol_version, "limit": limit, "cursor": cursor, "expand": expand}, if_none_match=if_none_match)
         return result
@@ -14744,7 +14917,7 @@ class AsyncResponseOperationsMixin:
         Query parameters:
             limit: Maximum number of recent large trades to return. Out-of-range values are clamped to 1..100.
             cursor: Pagination cursor from previous response's next_cursor.
-            min_size: Minimum trade size in USD.
+            min_size: Minimum trade size in USD. From 2026-07-06 every stored trade is 10,000 USD or more and priced below 0.97 (the response's coverage object), so the default of ...
             category: Filter by market category (case-insensitive). A canonical bucket name (e.g. Basketball) matches every provider member that folds into it (NBA, WNBA, NCAAB); a ...
             min_grade: Minimum trader grade now (trader.grade), the wallet's grade when this page is read, not when the trade filled. A wallet re-graded after a trade enters or ...
             min_grade_at_trade: Minimum grade the trader held when the trade filled (trader.grade_at_trade). Only rows whose trader.grade_at_trade_status is graded can match, so a trade ...
@@ -14832,7 +15005,7 @@ class AsyncResponseOperationsMixin:
         Query parameters:
             limit: Maximum number of recent large trades to return. Out-of-range values are clamped to 1..100.
             cursor: Pagination cursor from previous response's next_cursor.
-            min_size: Minimum trade size in USD.
+            min_size: Minimum trade size in USD. From 2026-07-06 every stored trade is 10,000 USD or more and priced below 0.97 (the response's coverage object), so the default of ...
             category: Filter by market category (case-insensitive). A canonical bucket name (e.g. Basketball) matches every provider member that folds into it (NBA, WNBA, NCAAB); a ...
             min_grade: Minimum trader grade now (trader.grade), the wallet's grade when this page is read, not when the trade filled. A wallet re-graded after a trade enters or ...
             min_grade_at_trade: Minimum grade the trader held when the trade filled (trader.grade_at_trade). Only rows whose trader.grade_at_trade_status is graded can match, so a trade ...
@@ -14929,7 +15102,7 @@ class AsyncResponseOperationsMixin:
         Query parameters:
             limit: Maximum number of historical large trades to return. Out-of-range values are clamped to 1..100.
             cursor: Pagination cursor from previous response's next_cursor. Prefix: wth_. URL-encode when replaying as a query parameter.
-            min_size: Minimum trade size in USD. The capture floor was 3,000 USD before 2026-07-06 and 10,000 USD from then (1,000 USD in earnings markets), so 10000 gives one size ...
+            min_size: Minimum trade size in USD. The capture floor was 3,000 USD before 2026-07-06 and 10,000 USD from then (the response's coverage object), so the default of 5000 ...
             condition_id: Exact raw provider condition_id. Unknown markets return an empty list.
             trader: Trader wallet address, timestamp-suffixed wallet alias, username, or trd_-prefixed trader ID, resolved against the traders table. Unknown traders return an ...
             category: Filter by market category (case-insensitive). A canonical bucket name (e.g. Basketball) matches every provider member that folds into it (NBA, WNBA, NCAAB); a ...
@@ -15029,7 +15202,7 @@ class AsyncResponseOperationsMixin:
         Query parameters:
             limit: Maximum number of historical large trades to return. Out-of-range values are clamped to 1..100.
             cursor: Pagination cursor from previous response's next_cursor. Prefix: wth_. URL-encode when replaying as a query parameter.
-            min_size: Minimum trade size in USD.
+            min_size: Minimum trade size in USD. The capture floor was 3,000 USD before 2026-07-06 and 10,000 USD from then (the response's coverage object), so the default of 5000 ...
             condition_id: Exact raw provider condition_id. Unknown markets return an empty list.
             trader: Trader wallet address, timestamp-suffixed wallet alias, or username resolved against the traders table. Unknown traders return an empty list.
             category: Filter by market category (case-insensitive). A canonical bucket name (e.g. Basketball) matches every provider member that folds into it (NBA, WNBA, NCAAB); a ...
@@ -15325,7 +15498,7 @@ class AsyncResponseOperationsMixin:
         Returns entitled published picks for the current product day, or for the past product
         day named by `date`. Pro includes five selections in total: the designated free
         selection and the first four non-free selections in publication order. Max opens every
-        available selection, up to twenty-five. New ...
+        available selection, up to twenty-five. A day ...
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
@@ -15415,7 +15588,7 @@ class AsyncResponseOperationsMixin:
         self,
         *,
         view: Literal["full", "summary"] | None = None,
-        sections: list[Literal["hit_rate", "series", "market_expectations", "outcome_stats", "ask_comparison", "days", "categories", "sports", "tiers", "rarities", "months", "price_bands", "market_types", "total_sides", "streaks", "records", "voids", "seasons", "drop_rates"]] | None = None,
+        sections: list[Literal["hit_rate", "series", "market_expectations", "outcome_stats", "ask_comparison", "days", "categories", "sports", "tiers", "rarities", "rarity_performance", "months", "price_bands", "market_types", "total_sides", "streaks", "records", "voids", "seasons", "drop_rates"]] | None = None,
         season: str | None = None,
         if_none_match: None = None,
     ) -> ApiResponse[GetPickOfTheDayStatsResponse]: ...
@@ -15425,7 +15598,7 @@ class AsyncResponseOperationsMixin:
         self,
         *,
         view: Literal["full", "summary"] | None = None,
-        sections: list[Literal["hit_rate", "series", "market_expectations", "outcome_stats", "ask_comparison", "days", "categories", "sports", "tiers", "rarities", "months", "price_bands", "market_types", "total_sides", "streaks", "records", "voids", "seasons", "drop_rates"]] | None = None,
+        sections: list[Literal["hit_rate", "series", "market_expectations", "outcome_stats", "ask_comparison", "days", "categories", "sports", "tiers", "rarities", "rarity_performance", "months", "price_bands", "market_types", "total_sides", "streaks", "records", "voids", "seasons", "drop_rates"]] | None = None,
         season: str | None = None,
         if_none_match: str | None,
     ) -> ApiResponse[GetPickOfTheDayStatsResponse] | ApiResponse[NotModifiedResponse]: ...
@@ -15434,7 +15607,7 @@ class AsyncResponseOperationsMixin:
         self,
         *,
         view: Literal["full", "summary"] | None = None,
-        sections: list[Literal["hit_rate", "series", "market_expectations", "outcome_stats", "ask_comparison", "days", "categories", "sports", "tiers", "rarities", "months", "price_bands", "market_types", "total_sides", "streaks", "records", "voids", "seasons", "drop_rates"]] | None = None,
+        sections: list[Literal["hit_rate", "series", "market_expectations", "outcome_stats", "ask_comparison", "days", "categories", "sports", "tiers", "rarities", "rarity_performance", "months", "price_bands", "market_types", "total_sides", "streaks", "records", "voids", "seasons", "drop_rates"]] | None = None,
         season: str | None = None,
         if_none_match: str | None = None,
     ) -> ApiResponse[GetPickOfTheDayStatsResponse] | ApiResponse[NotModifiedResponse]:
@@ -15808,7 +15981,7 @@ class AsyncResponseOperationsMixin:
         Query parameters:
             since: RFC 3339 time, required without cursor. Rows whose settlement.observed_at is at or after it. With cursor, the cursor's position replaces it.
             sports_market_type: Comma-separated provider market types to keep, case-insensitive: moneyline, spreads, totals, a prop type; at most 64. Omitted: moneyline, or with cursor the ...
-            league: Comma-separated leagues to keep, as the rows' league reports them (nba, epl, or pga for PGA Tour golf); at most 32, each starting with a letter and holding no ...
+            league: Comma-separated league tags to keep (nba, epl, pga for PGA Tour golf, cricbbl, honor-of-kings); at most 32 values, each at most 32 letters, digits, hyphens or ...
             condition_id: Comma-separated market condition ids to keep (0x and 64 hex digits, case-insensitive); at most 20. A polyv2 copy of a game is listed when its own condition id ...
             event_slug: Comma-separated event slugs to keep, matched exactly; at most 10. A polyv2 copy has its own slug (polyv2-nba-phi-chi-2026-11-08), and naming it lists the copy. ...
             limit: Page size. Out-of-range values are clamped to 1..100.
@@ -15870,10 +16043,10 @@ class AsyncResponseOperationsMixin:
         then returns ``NotModifiedResponse`` and your cached body is still current.
 
         Query parameters:
-            category: Filter by market category (case-insensitive). A canonical bucket name (e.g. Basketball) matches every provider member that folds into it (NBA, WNBA, NCAAB); a ...
+            category: Filter by market category (case-insensitive). A canonical sport bucket (e.g. Basketball, Football, Racing) matches every provider member that folds into it ...
             status: Filter by market status. A market is closed once Polymarket has closed trading or it has resolved, and active otherwise; all returns both.
             platform: Filter by source platform. Explore is Polymarket-only; polymarket is the only supported value and the parameter is accepted for backward-compatibility but does ...
-            sort: Sort order for the discovery feed. `large_trades` ranks by large-trade activity; `whales` is its deprecated spelling and selects the same order until its ...
+            sort: Sort order for the discovery feed. Every entry is placed by one market, its representative: a standalone entry by its own market, a group by its highest-ranked ...
             cursor: Opaque pagination cursor from the previous response.
             limit: Page size. Out-of-range values are clamped to 1..48.
             q: Keyword search against market titles. At most 64 characters before whitespace trimming.
@@ -15892,6 +16065,7 @@ class AsyncResponseOperationsMixin:
         platform: Literal["polymarket", "all"] | None = None,
         min_grade: Literal["S", "A", "B", "C", "D", "F"] | None = None,
         direction: Literal["YES", "NO"] | None = None,
+        status: Literal["active", "closed", "all"] | None = None,
         condition_id: str | None = None,
         event_slug: str | None = None,
         if_none_match: None = None,
@@ -15908,6 +16082,7 @@ class AsyncResponseOperationsMixin:
         platform: Literal["polymarket", "all"] | None = None,
         min_grade: Literal["S", "A", "B", "C", "D", "F"] | None = None,
         direction: Literal["YES", "NO"] | None = None,
+        status: Literal["active", "closed", "all"] | None = None,
         condition_id: str | None = None,
         event_slug: str | None = None,
         if_none_match: str | None,
@@ -15923,6 +16098,7 @@ class AsyncResponseOperationsMixin:
         platform: Literal["polymarket", "all"] | None = None,
         min_grade: Literal["S", "A", "B", "C", "D", "F"] | None = None,
         direction: Literal["YES", "NO"] | None = None,
+        status: Literal["active", "closed", "all"] | None = None,
         condition_id: str | None = None,
         event_slug: str | None = None,
         if_none_match: str | None = None,
@@ -15947,10 +16123,11 @@ class AsyncResponseOperationsMixin:
             platform: Filter by source platform. all is a request-side no-op.
             min_grade: Minimum latest trader grade included in the flow. Default A means S and A only (#36564, #36883); pass B for S/A/B; unranked traders are excluded.
             direction: Optional post-aggregate flow direction filter.
+            status: Filter by market lifecycle status. active (default; open is accepted as an alias) returns only open, unresolved, un-ended markets; closed returns closed, ...
             condition_id: Only this market's flow: an exact raw provider condition_id. Cannot be combined with event_slug (400). An unknown market returns an empty list.
             event_slug: Only the markets of one game: every market of the game behind this event slug, the moneyline, spreads, totals and props, as GET ...
         """
-        result: ApiResponse[ListSmartMoneyFlowsResponse] | ApiResponse[NotModifiedResponse] = await self._call("listSmartMoneyFlows", path_params={}, query={"timeframe": timeframe, "limit": limit, "cursor": cursor, "category": category, "platform": platform, "min_grade": min_grade, "direction": direction, "condition_id": condition_id, "event_slug": event_slug}, if_none_match=if_none_match)
+        result: ApiResponse[ListSmartMoneyFlowsResponse] | ApiResponse[NotModifiedResponse] = await self._call("listSmartMoneyFlows", path_params={}, query={"timeframe": timeframe, "limit": limit, "cursor": cursor, "category": category, "platform": platform, "min_grade": min_grade, "direction": direction, "status": status, "condition_id": condition_id, "event_slug": event_slug}, if_none_match=if_none_match)
         return result
 
     @overload
@@ -15964,6 +16141,7 @@ class AsyncResponseOperationsMixin:
         platform: Literal["polymarket", "all"] | None = None,
         min_grade: Literal["S", "A", "B", "C", "D", "F"] | None = None,
         direction: Literal["YES", "NO"] | None = None,
+        status: Literal["active", "closed", "all"] | None = None,
         condition_id: str | None = None,
         event_slug: str | None = None,
         if_none_match: None = None,
@@ -15980,6 +16158,7 @@ class AsyncResponseOperationsMixin:
         platform: Literal["polymarket", "all"] | None = None,
         min_grade: Literal["S", "A", "B", "C", "D", "F"] | None = None,
         direction: Literal["YES", "NO"] | None = None,
+        status: Literal["active", "closed", "all"] | None = None,
         condition_id: str | None = None,
         event_slug: str | None = None,
         if_none_match: str | None,
@@ -15995,6 +16174,7 @@ class AsyncResponseOperationsMixin:
         platform: Literal["polymarket", "all"] | None = None,
         min_grade: Literal["S", "A", "B", "C", "D", "F"] | None = None,
         direction: Literal["YES", "NO"] | None = None,
+        status: Literal["active", "closed", "all"] | None = None,
         condition_id: str | None = None,
         event_slug: str | None = None,
         if_none_match: str | None = None,
@@ -16019,10 +16199,11 @@ class AsyncResponseOperationsMixin:
             platform: Filter by source platform. all is a request-side no-op.
             min_grade: Minimum latest trader grade included in the flow. Default A means S and A only (#36564, #36883); pass B for S/A/B; unranked traders are excluded.
             direction: Optional post-aggregate flow direction filter.
+            status: Filter by market lifecycle status. active (default; open is accepted as an alias) returns only open, unresolved, un-ended markets; closed returns closed, ...
             condition_id: Only this market's flow: an exact raw provider condition_id. Cannot be combined with event_slug (400). An unknown market returns an empty list.
             event_slug: Only the markets of one game: every market of the game behind this event slug, the moneyline, spreads, totals and props, as GET ...
         """
-        result: ApiResponse[ListSmartMoneyFlowsResponse] | ApiResponse[NotModifiedResponse] = await self._call("listSharpMoneyFlows", path_params={}, query={"timeframe": timeframe, "limit": limit, "cursor": cursor, "category": category, "platform": platform, "min_grade": min_grade, "direction": direction, "condition_id": condition_id, "event_slug": event_slug}, if_none_match=if_none_match)
+        result: ApiResponse[ListSmartMoneyFlowsResponse] | ApiResponse[NotModifiedResponse] = await self._call("listSharpMoneyFlows", path_params={}, query={"timeframe": timeframe, "limit": limit, "cursor": cursor, "category": category, "platform": platform, "min_grade": min_grade, "direction": direction, "status": status, "condition_id": condition_id, "event_slug": event_slug}, if_none_match=if_none_match)
         return result
 
     async def get_coverage(
@@ -16596,7 +16777,8 @@ class AsyncResponseOperationsMixin:
 
         One market's stored market_price_moved detections, newest episode first, with the same
         items, filters and paging as GET /api/v1/price-moves?condition_id=. A market with no
-        stored move returns an empty page. Every plan with an API key. Cost is 1.
+        stored move returns an empty page. Pro and Max; a Free account's key answers 402
+        subscription_required. Cost is 1.
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
@@ -16683,7 +16865,7 @@ class AsyncResponseOperationsMixin:
         then returns ``NotModifiedResponse`` and your cached body is still current.
 
         Query parameters:
-            league: One league prefix, lowercase, as the event slug starts: nba, nfl, epl, cs2. Name at most one of league, event_slug and condition_id.
+            league: One league tag, lowercase (at most 32 letters, digits, hyphens or underscores, starting with a letter), such as nba, nfl, epl, cs2, cricbbl or honor-of-kings. ...
             event_slug: One Polymarket event (game): the moves of each of its markets. An event outside sports and esports returns 404 market_out_of_scope.
             condition_id: One market's moves, as GET /api/v1/market/{condition_id}/price-moves returns them. Accepts the raw condition_id or the mkt_-prefixed market.id.
             min_move_cents: Least whole-cent level the move reached (level_cents). The detector stores moves of 2 cents or more, so 1 and 2 both return every move.
@@ -16845,6 +17027,54 @@ class AsyncResponseOperationsMixin:
         then returns ``NotModifiedResponse`` and your cached body is still current.
         """
         result: ApiResponse[GetSuspiciousTradeResponse] | ApiResponse[NotModifiedResponse] = await self._call("getSuspiciousTrade", path_params={"id": id}, query={}, if_none_match=if_none_match)
+        return result
+
+    @overload
+    async def list_futures(
+        self,
+        *,
+        sport: str | None = None,
+        limit: int | None = None,
+        cursor: str | None = None,
+        if_none_match: None = None,
+    ) -> ApiResponse[ListFuturesResponse]: ...
+
+    @overload
+    async def list_futures(
+        self,
+        *,
+        sport: str | None = None,
+        limit: int | None = None,
+        cursor: str | None = None,
+        if_none_match: str | None,
+    ) -> ApiResponse[ListFuturesResponse] | ApiResponse[NotModifiedResponse]: ...
+
+    async def list_futures(
+        self,
+        *,
+        sport: str | None = None,
+        limit: int | None = None,
+        cursor: str | None = None,
+        if_none_match: str | None = None,
+    ) -> ApiResponse[ListFuturesResponse] | ApiResponse[NotModifiedResponse]:
+        """List live futures.
+
+        ``GET /api/v1/futures`` (operationId ``listFutures``).
+
+        Live sports futures events: the open sports markets with no kickoff and no market type.
+        Most are season and tournament winners, awards and league outrights; the rest are
+        season-long props Polymarket files under a sport, such as a halftime show or a player's
+        next team, and no field tells the two ...
+
+        Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
+        then returns ``NotModifiedResponse`` and your cached body is still current.
+
+        Query parameters:
+            sport: Keep events whose sport bucket or provider category matches, case-insensitive, with - and _ read as a space: Basketball, NBA, Soccer, formula-1. A value that ...
+            limit: Page size. Out-of-range values are clamped to 1..100.
+            cursor: Opaque ftr_v1_ cursor from next_cursor: the last row's end_date and event_slug. Send the same sport with it. A cursor this endpoint did not issue returns 400 ...
+        """
+        result: ApiResponse[ListFuturesResponse] | ApiResponse[NotModifiedResponse] = await self._call("listFutures", path_params={}, query={"sport": sport, "limit": limit, "cursor": cursor}, if_none_match=if_none_match)
         return result
 
     @overload
@@ -17544,7 +17774,7 @@ class AsyncResponseOperationsMixin:
         unknown method, or a notification method ...
 
         Query parameters:
-            toolsets: Shorten the tools/list answer to the named toolsets, separated by commas: core (16 tools: account, leaderboard, one trader, games, market search, the day's ...
+            toolsets: Choose which tools tools/list returns, separated by commas: core (default: account, leaderboard, one trader, games, market search, the day's picks, large and ...
         """
         result: ApiResponse[CreateMcpJsonRpcResponseResponse] = await self._call("createMcpJsonRpcResponse", path_params={}, query={"toolsets": toolsets}, body=body)
         return result
@@ -17566,7 +17796,7 @@ class AsyncResponseOperationsMixin:
 
         Query parameters:
             granularity: Required. Report granularity selector.
-            period: Required. Period token for the granularity. daily: UTC date YYYY-MM-DD. weekly: ISO week YYYY-WW for a durable canonical snapshot, or a from,to YYYY-MM-DD pair for an ...
+            period: Required. Period token for the granularity. daily: UTC date YYYY-MM-DD. weekly: ISO week YYYY-Www or YYYY-WW (for example, 2026-W50 or 2026-50) for a durable canonical ...
         """
         result: ApiResponse[GetReportsResponse] = await self._call("getReports", path_params={}, query={"granularity": granularity, "period": period})
         return result
@@ -17601,15 +17831,15 @@ class AsyncResponseOperationsMixin:
 
         ``GET /api/v1/reports/weekly`` (operationId ``getWeeklyReportSnapshot``).
 
-        Returns a weekly whale-activity report snapshot. Pass an ISO YYYY-WW token for a durable
-        canonical snapshot, or an exact from/to UTC range of at most 31 inclusive days for an
-        ephemeral response. The response identifies closed ranges as final and current ranges as
-        rolling.
+        Returns a weekly whale-activity report snapshot. Pass an ISO YYYY-Www or YYYY-WW token
+        (for example, 2026-W50 or 2026-50) for a durable canonical snapshot, or an exact from/to
+        UTC range of at most 31 inclusive days for an ephemeral response. The response
+        identifies closed ranges as final and ...
 
         Query parameters:
             from_: UTC source-range start in YYYY-MM-DD format; required with to. Together with to, selects an exact ephemeral range of at most 31 inclusive UTC days. A start ...
             to: UTC source-range end in YYYY-MM-DD format; required with from. Together with from, selects an exact ephemeral range of at most 31 inclusive UTC days. An end ...
-            week: ISO week selector in YYYY-WW format; alternative to from/to. Selects a durable canonical snapshot. A week that ends before 2024-03-01, the first day report ...
+            week: ISO week selector in YYYY-Www or YYYY-WW format (for example, 2026-W50 or 2026-50); alternative to from/to. Selects a durable canonical snapshot. A week that ...
         """
         result: ApiResponse[GetReportsResponse] = await self._call("getWeeklyReportSnapshot", path_params={}, query={"from": from_, "to": to, "week": week})
         return result
@@ -17821,9 +18051,9 @@ class AsyncResponseOperationsMixin:
         ``GET /api/v1/me`` (operationId ``getAccountIdentity``).
 
         Returns caller-owned account and credential IDs, credential validity, paid-data
-        entitlement, the plan (pro or max, null while paid access is lapsed) and approved
-        scopes. Read GET /api/v1/usage for the plan's per-minute rate limit and monthly quota
-        (#37127). Null scopes mean full legacy ...
+        entitlement (active, payment_overdue, lapsed or never_subscribed, with the recovery
+        action), the plan (pro or max, null without paid access) and approved scopes. Read GET
+        /api/v1/usage for the plan's per-minute rate ...
         """
         result: ApiResponse[AccountIdentity] = await self._call("getAccountIdentity", path_params={}, query={})
         return result
@@ -17986,7 +18216,7 @@ class AsyncResponseOperationsMixin:
             sample: Required. edge: the markets behind the row's edge (won X% of N markets, settled markets of every size where the side and price are known). record: the markets behind its ...
             within: scope: the league or esports title the row names; the default when it names one. category: the whole sport, the default otherwise. scope on a row that names ...
             limit: Markets per page, 1 to 200, default 50. An integer outside that range is clamped into it, and X-Effective-Query reports the limit applied; a value that is not ...
-            cursor: The next_cursor of the previous page: the markets after it, newest first. A value this list did not return in that form returns 400 bad_request with ...
+            cursor: The next_cursor of the previous page: continues the scan ordered by last_trade_at descending (newest trade first; settled_at can be later). A page can hold ...
         """
         result: ApiResponse[GetPickOfTheDayWalletMarketsResponse] | ApiResponse[NotModifiedResponse] = await self._call("getPickOfTheDayWalletMarkets", path_params={"pick_id": pick_id, "address": address}, query={"sample": sample, "within": within, "limit": limit, "cursor": cursor}, if_none_match=if_none_match)
         return result
