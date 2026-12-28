@@ -2414,10 +2414,10 @@ class OperationsMixin:
 
         ``GET /api/v1/markets/smart-money-flows`` (operationId ``listSmartMoneyFlows``).
 
-        Ranks sports and esports markets (#27306) by absolute net S and A grade large-trade flow
-        over a requested timeframe (#36564, #36883), excluding $0.00 ties and stripping equal
-        three-leg 1X2 complete-set NO buys. Use this discovery endpoint to answer where sharp
-        money is flowing before drilling into ...
+        Ranks sports and esports markets (#27306) by absolute net directional S and A grade
+        large-trade flow over a requested timeframe (#36564, #36883, #39538), excluding
+        automated accounts flagged excluded_from_directional_money (two-sided market makers,
+        arbitrage bots, and in-play specialists with ...
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
@@ -2492,8 +2492,8 @@ class OperationsMixin:
 
         Canonical path for ranked sharp-money flows; /api/v1/markets/smart-money-flows remains
         live as a deprecated byte-identical alias of it. Ranks sports and esports markets
-        (#27306) by absolute net S and A grade large-trade flow over a requested timeframe
-        (#36564, #36883), excluding $0.00 ties and ...
+        (#27306) by absolute net directional S and A grade large-trade flow over a requested
+        timeframe (#36564, #36883, #39538), excluding ...
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
@@ -2675,9 +2675,9 @@ class OperationsMixin:
         ``GET /api/v1/market/{condition_id}/flow`` (operationId ``getMarketFlow``).
 
         Canonical since #16312; GET /api/v1/market/{condition_id}/intel is its deprecated alias
-        and serves the same body under object market_intel. One market's S and A graded flow and
-        top positions (#36883): the signed flow of S and A large trades in the window
-        (net_flow_usd and its YES, NO or NEUTRAL ...
+        and serves the same body under object market_intel. One market's directional S and A
+        graded flow and top positions (#36883, #39533, #39538): the signed flow of directional S
+        and A large trades in the window ...
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
@@ -2739,10 +2739,9 @@ class OperationsMixin:
 
         ``POST /api/v1/markets/flow/batch`` (operationId ``batchGetMarketFlow``).
 
-        Returns each market's flow and top positions for 1-25 raw provider condition_id values.
-        Results preserve request order, duplicate inputs return duplicate rows, and each item is
-        charged one batch item unit before execution. Do not pass prefixed mkt_ IDs; use
-        market.condition_id from search or ...
+        Returns each market's flow and top positions for 1-25 raw provider condition_id or mkt_-
+        prefixed market.id values. Results preserve request order, duplicate inputs return
+        duplicate rows, and each item is charged one batch item unit before execution.
         """
         result: BatchGetMarketFlowResponse = self._call("batchGetMarketFlow", path_params={}, query={}, body=body)
         return result
@@ -4805,7 +4804,7 @@ class OperationsMixin:
             cursor: Opaque canonical Edge Hunter cursor from next_cursor. Bound to view, every normalized selection axis, grade/horizon where applicable, source snapshot and ...
             horizon_hours: Kickoff window for board (default 48) or signals (default 12). Integer values clamp to 1..48. Rejected for observations, whose pre-game universe is fixed at 48 ...
             kind: All views: sports excludes the Esports bucket; esports selects only Esports. Omit for both. Combines with other selections using AND. Selected reads echo ...
-            sports: Canonical sport buckets, including Esports and Table Tennis, matched case-insensitively. Unknown names and league aliases such as NFL are rejected in sports; ...
+            sports: Canonical sport buckets (including Esports, Table Tennis, and the Sports umbrella) and covered umbrella sports (Rugby, Darts, Volleyball, Handball, Power Slap, ...
             leagues: Normalized machine/provider league identities, such as nfl, cfb, nba, epl, cs2, lol, dota2 or valorant. Known wire/tag aliases normalize; other provider keys ...
             market_types: Provider sports_market_type values, normalized to trimmed lowercase and matched case-insensitively. This is an open provider taxonomy, distinct from exact ...
             condition_ids: Exact market selections. Raw provider condition IDs and the existing mkt_-prefixed aliases normalize to raw IDs. Unknown well-formed IDs return an empty ...
@@ -6978,10 +6977,10 @@ class ResponseOperationsMixin:
 
         ``GET /api/v1/markets/smart-money-flows`` (operationId ``listSmartMoneyFlows``).
 
-        Ranks sports and esports markets (#27306) by absolute net S and A grade large-trade flow
-        over a requested timeframe (#36564, #36883), excluding $0.00 ties and stripping equal
-        three-leg 1X2 complete-set NO buys. Use this discovery endpoint to answer where sharp
-        money is flowing before drilling into ...
+        Ranks sports and esports markets (#27306) by absolute net directional S and A grade
+        large-trade flow over a requested timeframe (#36564, #36883, #39538), excluding
+        automated accounts flagged excluded_from_directional_money (two-sided market makers,
+        arbitrage bots, and in-play specialists with ...
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
@@ -7056,8 +7055,8 @@ class ResponseOperationsMixin:
 
         Canonical path for ranked sharp-money flows; /api/v1/markets/smart-money-flows remains
         live as a deprecated byte-identical alias of it. Ranks sports and esports markets
-        (#27306) by absolute net S and A grade large-trade flow over a requested timeframe
-        (#36564, #36883), excluding $0.00 ties and ...
+        (#27306) by absolute net directional S and A grade large-trade flow over a requested
+        timeframe (#36564, #36883, #39538), excluding ...
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
@@ -7239,9 +7238,9 @@ class ResponseOperationsMixin:
         ``GET /api/v1/market/{condition_id}/flow`` (operationId ``getMarketFlow``).
 
         Canonical since #16312; GET /api/v1/market/{condition_id}/intel is its deprecated alias
-        and serves the same body under object market_intel. One market's S and A graded flow and
-        top positions (#36883): the signed flow of S and A large trades in the window
-        (net_flow_usd and its YES, NO or NEUTRAL ...
+        and serves the same body under object market_intel. One market's directional S and A
+        graded flow and top positions (#36883, #39533, #39538): the signed flow of directional S
+        and A large trades in the window ...
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
@@ -7303,10 +7302,9 @@ class ResponseOperationsMixin:
 
         ``POST /api/v1/markets/flow/batch`` (operationId ``batchGetMarketFlow``).
 
-        Returns each market's flow and top positions for 1-25 raw provider condition_id values.
-        Results preserve request order, duplicate inputs return duplicate rows, and each item is
-        charged one batch item unit before execution. Do not pass prefixed mkt_ IDs; use
-        market.condition_id from search or ...
+        Returns each market's flow and top positions for 1-25 raw provider condition_id or mkt_-
+        prefixed market.id values. Results preserve request order, duplicate inputs return
+        duplicate rows, and each item is charged one batch item unit before execution.
         """
         result: ApiResponse[BatchGetMarketFlowResponse] = self._call("batchGetMarketFlow", path_params={}, query={}, body=body)
         return result
@@ -9369,7 +9367,7 @@ class ResponseOperationsMixin:
             cursor: Opaque canonical Edge Hunter cursor from next_cursor. Bound to view, every normalized selection axis, grade/horizon where applicable, source snapshot and ...
             horizon_hours: Kickoff window for board (default 48) or signals (default 12). Integer values clamp to 1..48. Rejected for observations, whose pre-game universe is fixed at 48 ...
             kind: All views: sports excludes the Esports bucket; esports selects only Esports. Omit for both. Combines with other selections using AND. Selected reads echo ...
-            sports: Canonical sport buckets, including Esports and Table Tennis, matched case-insensitively. Unknown names and league aliases such as NFL are rejected in sports; ...
+            sports: Canonical sport buckets (including Esports, Table Tennis, and the Sports umbrella) and covered umbrella sports (Rugby, Darts, Volleyball, Handball, Power Slap, ...
             leagues: Normalized machine/provider league identities, such as nfl, cfb, nba, epl, cs2, lol, dota2 or valorant. Known wire/tag aliases normalize; other provider keys ...
             market_types: Provider sports_market_type values, normalized to trimmed lowercase and matched case-insensitively. This is an open provider taxonomy, distinct from exact ...
             condition_ids: Exact market selections. Raw provider condition IDs and the existing mkt_-prefixed aliases normalize to raw IDs. Unknown well-formed IDs return an empty ...
@@ -11543,10 +11541,10 @@ class AsyncOperationsMixin:
 
         ``GET /api/v1/markets/smart-money-flows`` (operationId ``listSmartMoneyFlows``).
 
-        Ranks sports and esports markets (#27306) by absolute net S and A grade large-trade flow
-        over a requested timeframe (#36564, #36883), excluding $0.00 ties and stripping equal
-        three-leg 1X2 complete-set NO buys. Use this discovery endpoint to answer where sharp
-        money is flowing before drilling into ...
+        Ranks sports and esports markets (#27306) by absolute net directional S and A grade
+        large-trade flow over a requested timeframe (#36564, #36883, #39538), excluding
+        automated accounts flagged excluded_from_directional_money (two-sided market makers,
+        arbitrage bots, and in-play specialists with ...
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
@@ -11621,8 +11619,8 @@ class AsyncOperationsMixin:
 
         Canonical path for ranked sharp-money flows; /api/v1/markets/smart-money-flows remains
         live as a deprecated byte-identical alias of it. Ranks sports and esports markets
-        (#27306) by absolute net S and A grade large-trade flow over a requested timeframe
-        (#36564, #36883), excluding $0.00 ties and ...
+        (#27306) by absolute net directional S and A grade large-trade flow over a requested
+        timeframe (#36564, #36883, #39538), excluding ...
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
@@ -11804,9 +11802,9 @@ class AsyncOperationsMixin:
         ``GET /api/v1/market/{condition_id}/flow`` (operationId ``getMarketFlow``).
 
         Canonical since #16312; GET /api/v1/market/{condition_id}/intel is its deprecated alias
-        and serves the same body under object market_intel. One market's S and A graded flow and
-        top positions (#36883): the signed flow of S and A large trades in the window
-        (net_flow_usd and its YES, NO or NEUTRAL ...
+        and serves the same body under object market_intel. One market's directional S and A
+        graded flow and top positions (#36883, #39533, #39538): the signed flow of directional S
+        and A large trades in the window ...
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
@@ -11868,10 +11866,9 @@ class AsyncOperationsMixin:
 
         ``POST /api/v1/markets/flow/batch`` (operationId ``batchGetMarketFlow``).
 
-        Returns each market's flow and top positions for 1-25 raw provider condition_id values.
-        Results preserve request order, duplicate inputs return duplicate rows, and each item is
-        charged one batch item unit before execution. Do not pass prefixed mkt_ IDs; use
-        market.condition_id from search or ...
+        Returns each market's flow and top positions for 1-25 raw provider condition_id or mkt_-
+        prefixed market.id values. Results preserve request order, duplicate inputs return
+        duplicate rows, and each item is charged one batch item unit before execution.
         """
         result: BatchGetMarketFlowResponse = await self._call("batchGetMarketFlow", path_params={}, query={}, body=body)
         return result
@@ -13934,7 +13931,7 @@ class AsyncOperationsMixin:
             cursor: Opaque canonical Edge Hunter cursor from next_cursor. Bound to view, every normalized selection axis, grade/horizon where applicable, source snapshot and ...
             horizon_hours: Kickoff window for board (default 48) or signals (default 12). Integer values clamp to 1..48. Rejected for observations, whose pre-game universe is fixed at 48 ...
             kind: All views: sports excludes the Esports bucket; esports selects only Esports. Omit for both. Combines with other selections using AND. Selected reads echo ...
-            sports: Canonical sport buckets, including Esports and Table Tennis, matched case-insensitively. Unknown names and league aliases such as NFL are rejected in sports; ...
+            sports: Canonical sport buckets (including Esports, Table Tennis, and the Sports umbrella) and covered umbrella sports (Rugby, Darts, Volleyball, Handball, Power Slap, ...
             leagues: Normalized machine/provider league identities, such as nfl, cfb, nba, epl, cs2, lol, dota2 or valorant. Known wire/tag aliases normalize; other provider keys ...
             market_types: Provider sports_market_type values, normalized to trimmed lowercase and matched case-insensitively. This is an open provider taxonomy, distinct from exact ...
             condition_ids: Exact market selections. Raw provider condition IDs and the existing mkt_-prefixed aliases normalize to raw IDs. Unknown well-formed IDs return an empty ...
@@ -16107,10 +16104,10 @@ class AsyncResponseOperationsMixin:
 
         ``GET /api/v1/markets/smart-money-flows`` (operationId ``listSmartMoneyFlows``).
 
-        Ranks sports and esports markets (#27306) by absolute net S and A grade large-trade flow
-        over a requested timeframe (#36564, #36883), excluding $0.00 ties and stripping equal
-        three-leg 1X2 complete-set NO buys. Use this discovery endpoint to answer where sharp
-        money is flowing before drilling into ...
+        Ranks sports and esports markets (#27306) by absolute net directional S and A grade
+        large-trade flow over a requested timeframe (#36564, #36883, #39538), excluding
+        automated accounts flagged excluded_from_directional_money (two-sided market makers,
+        arbitrage bots, and in-play specialists with ...
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
@@ -16185,8 +16182,8 @@ class AsyncResponseOperationsMixin:
 
         Canonical path for ranked sharp-money flows; /api/v1/markets/smart-money-flows remains
         live as a deprecated byte-identical alias of it. Ranks sports and esports markets
-        (#27306) by absolute net S and A grade large-trade flow over a requested timeframe
-        (#36564, #36883), excluding $0.00 ties and ...
+        (#27306) by absolute net directional S and A grade large-trade flow over a requested
+        timeframe (#36564, #36883, #39538), excluding ...
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
@@ -16368,9 +16365,9 @@ class AsyncResponseOperationsMixin:
         ``GET /api/v1/market/{condition_id}/flow`` (operationId ``getMarketFlow``).
 
         Canonical since #16312; GET /api/v1/market/{condition_id}/intel is its deprecated alias
-        and serves the same body under object market_intel. One market's S and A graded flow and
-        top positions (#36883): the signed flow of S and A large trades in the window
-        (net_flow_usd and its YES, NO or NEUTRAL ...
+        and serves the same body under object market_intel. One market's directional S and A
+        graded flow and top positions (#36883, #39533, #39538): the signed flow of directional S
+        and A large trades in the window ...
 
         Pass ``if_none_match`` with the previous ``etag`` to make the read conditional: a 304
         then returns ``NotModifiedResponse`` and your cached body is still current.
@@ -16432,10 +16429,9 @@ class AsyncResponseOperationsMixin:
 
         ``POST /api/v1/markets/flow/batch`` (operationId ``batchGetMarketFlow``).
 
-        Returns each market's flow and top positions for 1-25 raw provider condition_id values.
-        Results preserve request order, duplicate inputs return duplicate rows, and each item is
-        charged one batch item unit before execution. Do not pass prefixed mkt_ IDs; use
-        market.condition_id from search or ...
+        Returns each market's flow and top positions for 1-25 raw provider condition_id or mkt_-
+        prefixed market.id values. Results preserve request order, duplicate inputs return
+        duplicate rows, and each item is charged one batch item unit before execution.
         """
         result: ApiResponse[BatchGetMarketFlowResponse] = await self._call("batchGetMarketFlow", path_params={}, query={}, body=body)
         return result
@@ -18498,7 +18494,7 @@ class AsyncResponseOperationsMixin:
             cursor: Opaque canonical Edge Hunter cursor from next_cursor. Bound to view, every normalized selection axis, grade/horizon where applicable, source snapshot and ...
             horizon_hours: Kickoff window for board (default 48) or signals (default 12). Integer values clamp to 1..48. Rejected for observations, whose pre-game universe is fixed at 48 ...
             kind: All views: sports excludes the Esports bucket; esports selects only Esports. Omit for both. Combines with other selections using AND. Selected reads echo ...
-            sports: Canonical sport buckets, including Esports and Table Tennis, matched case-insensitively. Unknown names and league aliases such as NFL are rejected in sports; ...
+            sports: Canonical sport buckets (including Esports, Table Tennis, and the Sports umbrella) and covered umbrella sports (Rugby, Darts, Volleyball, Handball, Power Slap, ...
             leagues: Normalized machine/provider league identities, such as nfl, cfb, nba, epl, cs2, lol, dota2 or valorant. Known wire/tag aliases normalize; other provider keys ...
             market_types: Provider sports_market_type values, normalized to trimmed lowercase and matched case-insensitively. This is an open provider taxonomy, distinct from exact ...
             condition_ids: Exact market selections. Raw provider condition IDs and the existing mkt_-prefixed aliases normalize to raw IDs. Unknown well-formed IDs return an empty ...

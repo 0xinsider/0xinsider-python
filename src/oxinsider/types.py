@@ -6462,8 +6462,8 @@ class _MarketHolderRequired(TypedDict):
     # of 5 decided markets in the category), or `unavailable` (the market has no canonical category, or the read
     # ...
     category_win_rate_status: Literal["measured", "not_enough_data", "unavailable", "untracked"] | str
-    # True when the wallet faces the $5,000 automated/MM directional floor (markets_traded >= 10,000 or
-    # two_sided/market_maker/arbitrage_bot). null on rosters stored before this field.
+    # True when the wallet faces the $100 automated/MM directional floor (markets_traded >= 10,000 or
+    # two_sided/market_maker/arbitrage_bot; confirmed MM/arb/two_sided are excluded at all sizes by ...
     is_bot_or_mm: bool | None
     # True when the wallet is excluded from directional S/A totals (two_sided/MM/arb bot or negative-pregame
     # in_play wallet). null on historical rosters stored before this field.
@@ -6838,9 +6838,9 @@ class GetMarketFlowResponse(TypedDict):
 
 class MarketFlow(TypedDict):
     market: MarketFlowMarket
-    # Outcome-aware flow from S and A graded large trades in the window (#36564, #36883). BUY YES and SELL NO add
-    # net exposure; BUY NO and SELL YES subtract it. Gross buy/sell volumes count both outcomes across S and A
-    # large ...
+    # Outcome-aware flow from directional S and A graded large trades in the window (#36564, #36883, #39538),
+    # excluding automated accounts flagged excluded_from_directional_money. BUY YES and SELL NO add net exposure;
+    # BUY NO ...
     sharp_money: MarketFlowSharpMoney
     # Deprecated alias of sharp_money; byte-identical. Sunset 2027-02-01 (#29352): removed from V1 on that date;
     # read sharp_money.
@@ -6860,6 +6860,10 @@ class MarketFlowMarket(TypedDict):
     # (Protocol V2). Read from the condition id, the same value GET /api/v1/markets/settled serves. On a v2 market
     # every ...
     protocol_version: Literal["v1", "v2"] | str
+    # NO side label (outcome index 1), such as the opposing team name on a moneyline or Under on a total.
+    outcome_no: str | None
+    # YES side label (outcome index 0), such as a team name on a moneyline or Over on a total.
+    outcome_yes: str | None
 
 
 class MarketFlowSharpMoney(TypedDict):
@@ -6883,6 +6887,8 @@ class MarketFlowSharpMoney(TypedDict):
     # complete scan answered the market, or the minimum reconciled/sync clock over the published positions
     # otherwise. ...
     oldest_snapshot_as_of: str | None
+    # Backed outcome label (team name, Over/Under, or Yes/No); null when direction is NEUTRAL (#39538).
+    outcome_label: str | None
 
 
 class MarketFlowSharpMoneyTopPositionsItem(TypedDict):
@@ -8511,6 +8517,10 @@ class GameSharpMoneyAtKickoff1(TypedDict):
     verdict: GameSharpMoneyVerdict
     money_grades: list[Literal["S", "A", "B", "C", "D", "F"] | str]
     no_lean_reason: Literal["aligned", "divided", "too_few_wallets"] | str | None
+    # Direct No USD of money_grades held against outcomes on a three-way (1X2) game at as_of, at full precision
+    # (#37336, #39538); outcomes[].no_usd sums to it. null on two-way games and on three-way snapshots recorded
+    # before ...
+    no_total_usd: float | None
 
 
 class GameSharpMoneyAtKickoff1OutcomesItem(TypedDict):
@@ -8519,6 +8529,9 @@ class GameSharpMoneyAtKickoff1OutcomesItem(TypedDict):
     pct: int
     side: Literal["home", "draw", "away"] | str | None
     usd: float
+    # Direct No USD of money_grades held against this outcome on a three-way (1X2) game at as_of, at full
+    # precision (#37336, #39538); null on two-way games and on three-way snapshots recorded before generation 4.
+    no_usd: float | None
 
 
 class GameSharpMoneySinceStart1(TypedDict):
@@ -10607,6 +10620,7 @@ class _ComboLegMarketRequired(TypedDict):
     title: str | None
     slug: str | None
     event_slug: str | None
+    # Backed outcome label (team name, Over/Under, or Yes/No); null when direction is NEUTRAL (#39538).
     outcome_label: str | None
     image: str | None
     category: str | None
@@ -10831,7 +10845,7 @@ class EdgeHunterRow(TypedDict):
     condition_id: str
     event_slug: str | None
     title: str | None
-    category: Literal["Basketball", "Football", "Baseball", "Hockey", "MMA", "Boxing", "Soccer", "Cricket", "Golf", "Tennis", "Esports", "Racing", "Table Tennis", "Pickleball", None] | str | None
+    category: Literal["Basketball", "Football", "Baseball", "Hockey", "MMA", "Boxing", "Soccer", "Cricket", "Golf", "Tennis", "Esports", "Racing", "Table Tennis", "Pickleball", "Sports", None] | str | None
     raw_category: str | None
     # Format: date-time.
     game_start_time: str | None
@@ -11001,9 +11015,9 @@ class EdgeHunterSelection(TypedDict, total=False):
     kind: Literal["sports", "esports"] | str
     # Resolved legacy canonical bucket or non_sport for an unmappable category.
     category: str
-    # Canonical sport buckets, including Esports and Table Tennis, matched case-insensitively. Unknown names and
-    # league aliases such as NFL are rejected in sports; use category for legacy bucket aliases or leagues for
-    # exact ...
+    # Canonical sport buckets (including Esports, Table Tennis, and the Sports umbrella) and covered umbrella
+    # sports (Rugby, Darts, Volleyball, Handball, Power Slap, Lacrosse, AFL, AFLW), matched case-insensitively
+    # with - and ...
     sports: list[str]
     # Normalized machine/provider league identities, such as nfl, cfb, nba, epl, cs2, lol, dota2 or valorant.
     # Known wire/tag aliases normalize; other provider keys match exact lowercase identity. This is separate from
@@ -11063,7 +11077,7 @@ class EdgeHunterRankedSignal(TypedDict):
     # Polymarket CLOB token id (ERC1155 asset id, decimal string) for the PILED outcome; null when unavailable.
     token_id: str | None
     # Canonical sport bucket (e.g. Basketball, Tennis); null when the raw category has no canonical mapping.
-    category: Literal["Basketball", "Football", "Baseball", "Hockey", "MMA", "Boxing", "Soccer", "Cricket", "Golf", "Tennis", "Esports", "Racing", "Table Tennis", "Pickleball", None] | str | None
+    category: Literal["Basketball", "Football", "Baseball", "Hockey", "MMA", "Boxing", "Soccer", "Cricket", "Golf", "Tennis", "Esports", "Racing", "Table Tennis", "Pickleball", "Sports", None] | str | None
     # Raw provider category as stored (e.g. NBA, EPL).
     raw_category: str | None
     title: str | None
@@ -11369,7 +11383,7 @@ class EdgeHunterObservation(_EdgeHunterObservationRequired, total=False):
     indexed_graded_holders_min_25_usd: int
 
 
-EdgeHunterSport = Union[Literal["Basketball", "Football", "Baseball", "Hockey", "MMA", "Boxing", "Soccer", "Cricket", "Golf", "Tennis", "Esports", "Racing", "Table Tennis", "Pickleball"], str]
+EdgeHunterSport = Union[Literal["Basketball", "Football", "Baseball", "Hockey", "MMA", "Boxing", "Soccer", "Cricket", "Golf", "Tennis", "Esports", "Racing", "Table Tennis", "Pickleball", "Sports"], str]
 
 
 class EdgeHunterObservationDegradationReason(TypedDict):
